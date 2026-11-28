@@ -92,6 +92,29 @@ $renewText = $billingPeriod === "yearly"
 
 $periodWord = $billingPeriod === "yearly" ? "year" : "month";
 
+// NEXT CHARGE DATE (shown in the order summary)
+function nextChargeDate(string $period): string
+{
+    $zone = new DateTimeZone("Asia/Manila");
+    $today = new DateTime("now", $zone);
+    $day = (int) $today->format("j");
+
+    // Start from the 1st so Jan 31 + 1 month cannot roll over into March.
+    $next = new DateTime($today->format("Y-m-01"), $zone);
+    $next->modify($period === "yearly" ? "+1 year" : "+1 month");
+
+    $day = min($day, (int) $next->format("t"));
+    $next->setDate((int) $next->format("Y"), (int) $next->format("n"), $day);
+
+    return $next->format("M j, Y");
+}
+
+$nextCharge = htmlspecialchars(
+    nextChargeDate($billingPeriod),
+    ENT_QUOTES,
+    "UTF-8"
+);
+
 ?>
 
 <!DOCTYPE html>
@@ -194,25 +217,32 @@ $periodWord = $billingPeriod === "yearly" ? "year" : "month";
                                     <input type="radio" name="payment_method" value="Card" checked>
                                     <span class="method-face">
                                         <span class="method-icon">
+                                            <img src="payment-logos/mastercard.svg" alt="" onerror="this.parentNode.classList.add('no-logo')">
                                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"></rect><path d="M2.5 10h19M6 15h3"></path></svg>
                                         </span>
-                                        Card
+                                        <span class="method-name">Card</span>
                                     </span>
                                 </label>
 
                                 <label class="method-tab">
                                     <input type="radio" name="payment_method" value="GCash">
                                     <span class="method-face">
-                                        <span class="brand-badge brand-gcash">GCash</span>
-                                        GCash
+                                        <span class="brand-logo">
+                                            <img src="payment-logos/gcash.svg" alt="" onerror="this.parentNode.classList.add('no-logo')">
+                                            <span class="brand-badge brand-gcash">GCash</span>
+                                        </span>
+                                        <span class="method-name">GCash</span>
                                     </span>
                                 </label>
 
                                 <label class="method-tab">
                                     <input type="radio" name="payment_method" value="Maya">
                                     <span class="method-face">
-                                        <span class="brand-badge brand-maya">maya</span>
-                                        Maya
+                                        <span class="brand-logo">
+                                            <img src="payment-logos/maya.svg" alt="" onerror="this.parentNode.classList.add('no-logo')">
+                                            <span class="brand-badge brand-maya">maya</span>
+                                        </span>
+                                        <span class="method-name">Maya</span>
                                     </span>
                                 </label>
 
@@ -234,8 +264,8 @@ $periodWord = $billingPeriod === "yearly" ? "year" : "month";
                                             maxlength="23"
                                         >
                                         <span class="card-brand-slot" aria-hidden="true">
-                                            <span class="mini-card visa" id="brand-visa">VISA</span>
-                                            <span class="mini-card mc" id="brand-mc"><i></i><i></i></span>
+                                            <span class="mini-card visa" id="brand-visa"><img src="payment-logos/visa.svg" alt="" onerror="this.remove()"><b>VISA</b></span>
+                                            <span class="mini-card mc" id="brand-mc"><img src="payment-logos/mastercard.svg" alt="" onerror="this.remove()"><i></i><i></i></span>
                                         </span>
                                     </div>
                                     <p class="field-error" id="err-card-number"></p>
@@ -336,6 +366,11 @@ $periodWord = $billingPeriod === "yearly" ? "year" : "month";
                                 <?php echo $safePrice; ?>. You can cancel anytime.
                             </p>
 
+                            <p class="pay-privacy">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+                                We never store your full card number or security code.
+                            </p>
+
                         <?php endif; ?>
 
                     </form>
@@ -354,7 +389,10 @@ $periodWord = $billingPeriod === "yearly" ? "year" : "month";
                 </div>
 
                 <p class="back-link">
-                    <a href="subscription_page.html">&larr; Back to subscription plans</a>
+                    <a href="subscription_page.html" class="back-button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"></path><path d="M11 6l-6 6 6 6"></path></svg>
+                        <span>Back to subscription plans</span>
+                    </a>
                 </p>
 
             </section>
@@ -371,6 +409,7 @@ $periodWord = $billingPeriod === "yearly" ? "year" : "month";
                         <p class="summary-meta">
                             <?php echo $isFreePlan ? "Free membership" : "Billed " . htmlspecialchars($billingPeriod, ENT_QUOTES, "UTF-8"); ?>
                         </p>
+                        <a href="subscription_page.html" class="summary-change">Change plan</a>
                     </div>
                     <span class="summary-price"><?php echo $safePrice; ?></span>
                 </div>
@@ -390,24 +429,13 @@ $periodWord = $billingPeriod === "yearly" ? "year" : "month";
                     <?php endif; ?>
                 </ul>
 
-                <div class="summary-lines">
-                    <div class="summary-line">
-                        <span>Subtotal</span>
-                        <span><?php echo $safePrice; ?></span>
-                    </div>
-                    <div class="summary-line">
-                        <span>Discount</span>
-                        <span>&minus;&#8369;0</span>
-                    </div>
-                </div>
-
                 <div class="summary-total">
                     <span>Total due today</span>
                     <strong><?php echo $safePrice; ?></strong>
                 </div>
 
                 <?php if (!$isFreePlan): ?>
-                    <p class="summary-renew"><?php echo $renewText; ?> &middot; Cancel anytime</p>
+                    <p class="summary-renew">Next charge on <?php echo $nextCharge; ?> &middot; Cancel anytime</p>
                 <?php endif; ?>
 
             </aside>

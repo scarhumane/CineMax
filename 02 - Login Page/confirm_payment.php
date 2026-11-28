@@ -57,7 +57,11 @@ function showError($message)
             <nav class="cinema-login-nav">
                 <a href="landing_page.html">Home</a>
                 <a href="signup_page.html">Sign Up</a>
-                <a href="subscription_page.html" class="cinema-login-subscribe">Subscribe &#8599;</a>
+                <a href="features_page.html">Features</a>
+                <a href="about_us.html">About Us</a>
+                <a href="subscription_page.html" class="cinema-login-subscribe">
+                    Subscribe <span>&#8599;</span>
+                </a>
             </nav>
         </header>
 
@@ -269,13 +273,26 @@ unset($_SESSION["pending_signup_username"]);
 
 if ($wasLoggedIn) {
 
+    // One-time message for the homepage
+    $_SESSION["payment_notice"] = ($plan === "CineMax Basic")
+        ? "Your " . $plan . " plan is active."
+        : "Payment successful! Your " . $plan . " plan is active.";
+
     // Existing logged-in account
     header("Location: ../04 - Homepage/homepage.php");
     exit;
 
 } else {
 
-    // Newly registered account
-    header("Location: login_page.html?subscription=success");
+    // Newly registered account: save a message for the login page.
+    // login_notice.php reads it from the session, so it cannot be
+    // triggered by typing a URL.
+    $_SESSION["login_notice"] = [
+        "type"    => ($plan === "CineMax Basic") ? "plan_active" : "payment_received",
+        "plan"    => $plan,
+        "created" => time()
+    ];
+
+    header("Location: login_page.html");
     exit;
 }

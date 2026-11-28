@@ -5,11 +5,10 @@ session_start();
 // USER DATA FILE
 $usersFile = __DIR__ . '/../03 - Data/users.json';
 
-// Check login
-if (
-    !isset($_SESSION["logged_in"]) ||
-    $_SESSION["logged_in"] !== true
-) {
+$isLoggedIn  = ($_SESSION["logged_in"] ?? false) === true;
+$isNewSignup = !empty($_SESSION["pending_signup_email"]);
+
+if (!$isLoggedIn && !$isNewSignup) {
     header("Location: login_page.html");
     exit;
 }
@@ -105,4 +104,3 @@ $_SESSION["pending_signup_email"] = $email;
 // REDIRECT TO BILLING PAGE
 header("Location: billing_page.php");
 exit;
-

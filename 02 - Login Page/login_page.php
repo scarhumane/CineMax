@@ -78,6 +78,7 @@ foreach ($data["users"] as $user) {
             $_SESSION["logged_in"] = true;
             $_SESSION["username"] = $existingUsername;
             $_SESSION["email"] = $existingEmail;
+            $_SESSION["role"] = $user["role"] ?? "user";
 
             $subscriptionPlan = $user["subscription_plan"] ?? null;
 
@@ -99,8 +100,8 @@ foreach ($data["users"] as $user) {
             // USER ALREADY HAS A SUBSCRIPTION
             $_SESSION["has_subscription"] = true;
             $_SESSION["subscription_plan"] = $subscriptionPlan;
-            $_SESSION["billing_period"] = $billingPeriod ?? "forever";
-            $_SESSION["subscription_status"] = $subscriptionStatus ?? "active";
+            $_SESSION["billing_period"] = $user["billing_period"] ?? "forever";
+            $_SESSION["subscription_status"] = $user["subscription_status"] ?? "active";
 
             // REDIRECT TO HOMEPAGE
             header("Location: ../04 - Homepage/homepage.php");

@@ -33,9 +33,6 @@ const pageParams = new URLSearchParams(window.location.search);
 const loginError = document.getElementById("login-error");
 
 if (loginError) {
-    // Lets the "\n" in the message below start a new line.
-    loginError.style.whiteSpace = "pre-line";
-
     if (pageParams.get("error") === "invalid") {
         loginError.textContent =
             "Account not found or incorrect password.\nPlease check your details or sign up.";
@@ -45,24 +42,54 @@ if (loginError) {
     }
 }
 
-// Shown after Confirm Payment sends the user here (?subscription=success)
-if (pageParams.get("subscription") === "success") {
-    const loginForm = document.getElementById("login-form");
+// NOTICE AFTER CHECKOUT
+async function showLoginNotice() {
+    try {
+        const response = await fetch("login_notice.php", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
 
-    if (loginForm) {
-        const note = document.createElement("p");
+        if (!response.ok) {
+            console.error("login_notice.php failed:", response.status);
+            return;
+        }
 
-        note.className = "login-success";
-        note.setAttribute("role", "status");
-        note.textContent =
-            "Your plan is active. Log in to start watching.";
+        const data = await response.json();
 
-        note.style.cssText =
-            "margin:0 0 20px;padding:12px 14px;" +
-            "border:1px solid rgba(92,195,220,0.45);border-radius:8px;" +
-            "background:rgba(92,195,220,0.1);color:#d6e9f5;" +
-            "font-size:14px;line-height:1.5;text-align:center;";
+        if (!data.notice) return;
 
-        loginForm.insertBefore(note, loginForm.firstChild);
+        let noticeBox = document.getElementById("login-notice");
+
+        // Create the box if login_page.html doesn't have one
+        if (!noticeBox) {
+            noticeBox = document.createElement("div");
+            noticeBox.id = "login-notice";
+
+            const heading = document.querySelector(".cinema-login-heading");
+
+            if (!heading) {
+                console.error("Can't find .cinema-login-heading");
+                return;
+            }
+
+            heading.insertAdjacentElement("afterend", noticeBox);
+        }
+
+        noticeBox.setAttribute("role", "status");
+
+        const title = document.createElement("strong");
+        title.textContent = data.notice.type === "payment_received"
+            ? "Payment successful"
+            : "Plan activated";
+
+        const text = document.createElement("span");
+        text.textContent = data.notice.message;
+
+        noticeBox.replaceChildren(title, text);
+    } catch (error) {
+        console.error("Could not load login notice:", error);
     }
 }
+
+showLoginNotice();
