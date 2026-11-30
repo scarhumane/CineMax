@@ -206,6 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
         mismatch: "Passwords do not match.",
         username_taken: "That username is already taken. Please choose another.",
         email_taken: "That email is already registered. Try logging in instead.",
+        closed: "Sign-ups are closed right now. Please check back soon.",
         server: "Something went wrong on our side. Please try again."
     };
 

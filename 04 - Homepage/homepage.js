@@ -582,8 +582,11 @@ function renderBackdropRow(id, movies, loadingText) {
         : loadingHTML(loadingText);
 }
 
-function createContinueCard(movie, progress) {
+function createContinueCard(item) {
+    const movie = continueMovie(item);
     const source = movie.backdropSmall || movie.poster;
+    const progress = continueProgress(item);
+    const timeLeft = Math.max(0, Math.ceil(item.duration - item.position));
 
     const thumb = source
         ? `<img src="${escapeHTML(source)}"
@@ -605,13 +608,17 @@ function createContinueCard(movie, progress) {
                     <h3>${escapeHTML(movie.title)}</h3>
 
                     <div class="progress-container">
-                        <div class="progress-bar">
+                        <div class="progress-bar"
+                             role="progressbar"
+                             aria-valuemin="0"
+                             aria-valuemax="100"
+                             aria-valuenow="${progress}">
                             <div class="progress-fill"
-                                 style="width:${Number(progress)}%">
+                                 style="width:${progress}%">
                             </div>
                         </div>
 
-                        <p>${Number(progress)}% watched</p>
+                        <p>${escapeHTML(formatClock(timeLeft))} left</p>
                     </div>
                 </div>
             </a>
@@ -813,7 +820,10 @@ function renderCast(cast) {
             <h3>Cast</h3>
             <div class="modal-cast-grid">
                 ${cast.slice(0, 12).map(person => `
-                    <article class="modal-cast-item">
+                    <button type="button"
+                            class="modal-cast-item"
+                            ${person.id ? `data-open-person="${escapeHTML(person.id)}"` : "disabled"}
+                            aria-label="View details for ${escapeHTML(person.name)}">
                         ${person.profile_path
                             ? `<img
                                 src="${TMDB_IMAGE_BASE}w185${escapeHTML(person.profile_path)}"
@@ -824,7 +834,7 @@ function renderCast(cast) {
                             </div>`}
                         <p>${escapeHTML(person.name)}</p>
                         <span>${escapeHTML(person.character || "")}</span>
-                    </article>
+                    </button>
                 `).join("")}
             </div>
         </section>
@@ -1191,6 +1201,8 @@ document.addEventListener("submit", event => {
 let youtubeApiPromise = null;
 let trailerPlayer = null;
 let trailerMountId = 0;
+let trailerIsReady = false;
+let trailerAutoResume = true;
 
 function loadYouTubeApi() {
     if (window.YT && typeof window.YT.Player === "function") {
@@ -1265,8 +1277,12 @@ function getTrailerCandidates(videos) {
 }
 
 function destroyTrailerPlayer() {
+    // Save the position before the player disappears.
+    finishContinueTracker("popup");
+
     // Invalidates any trailer that is still being mounted.
     trailerMountId++;
+    trailerIsReady = false;
 
     if (trailerPlayer && typeof trailerPlayer.destroy === "function") {
         try {
@@ -1287,11 +1303,13 @@ function showPosterFallback(media, panel, fallbackHTML, note = "") {
     }`;
 }
 
-async function mountTrailer({ media, panel, candidates, fallbackHTML, title }) {
+async function mountTrailer({ media, panel, candidates, fallbackHTML, title, trackMovie = null }) {
     destroyTrailerPlayer();
 
     const mountId = trailerMountId;
     const isStale = () => mountId !== trailerMountId;
+
+    trailerAutoResume = true;
 
     if (!candidates.length) {
         showPosterFallback(media, panel, fallbackHTML);
@@ -1344,11 +1362,47 @@ async function mountTrailer({ media, panel, candidates, fallbackHTML, title }) {
         playerVars.origin = window.location.origin;
     }
 
+    let tracker = null;
+
     trailerPlayer = new YT.Player("modal-trailer-frame", {
         host: "https://www.youtube-nocookie.com",
         videoId: candidates[0].key,
         playerVars,
         events: {
+            onReady: event => {
+                if (isStale()) return;
+
+                trailerIsReady = true;
+
+                // Opening the popup adds nothing; tracking only reacts to PLAYING.
+                tracker = startContinueTracker("popup", event.target, trackMovie);
+            },
+            onStateChange: event => {
+                if (isStale()) return;
+
+                // First play of a saved trailer: continue where it stopped.
+                if (event.data === YT.PlayerState.PLAYING && trailerAutoResume) {
+                    trailerAutoResume = false;
+
+                    if (tryAutoResume(event.target, trackMovie)) {
+                        // The seek triggers a new PLAYING event; this is the safety net.
+                        setTimeout(() => {
+                            if (
+                                !isStale()
+                                && tracker
+                                && !tracker.added
+                                && event.target.getPlayerState() === YT.PlayerState.PLAYING
+                            ) {
+                                continueStateChange(tracker, YT.PlayerState.PLAYING);
+                            }
+                        }, 1500);
+
+                        return;
+                    }
+                }
+
+                continueStateChange(tracker, event.data);
+            },
             onError: () => {
                 if (isStale()) return;
 
@@ -1410,12 +1464,22 @@ function renderMovieDetails(movie, details) {
     // The embedded trailer replaces the poster; the poster is the fallback.
     const trailerCandidates = getTrailerCandidates(details.videos?.results);
 
+    const trackMovie = {
+        id: String(details.id ?? movie.id),
+        title: details.title || movie.title,
+        year: details.release_date ? details.release_date.slice(0, 4) : "",
+        poster,
+        backdrop,
+        mediaType: movie.mediaType === "tv" ? "tv" : "movie"
+    };
+
     mountTrailer({
         media,
         panel,
         candidates: trailerCandidates,
         fallbackHTML: posterMarkup,
-        title: details.title || movie.title
+        title: details.title || movie.title,
+        trackMovie
     });
 
     const director = (details.credits?.crew || [])
@@ -1457,6 +1521,11 @@ function renderMovieDetails(movie, details) {
     register([watchlistMovie]);
 
     body.innerHTML = `
+
+        ${trailerCandidates.length
+            ? `<div class="modal-continue-bar"
+                    data-continue-for="${escapeHTML(trackMovie.id)}"></div>`
+            : ""}
 
         <h2 id="modal-title">
             ${escapeHTML(details.title || movie.title)}
@@ -1515,6 +1584,8 @@ function renderMovieDetails(movie, details) {
         watchlistMovie.id,
         movie.mediaType === "tv" ? "tv" : "movie"
     );
+
+    renderContinueActions();
 
     const button = body.querySelector(".modal-watch");
 
@@ -2073,21 +2144,10 @@ async function mountHeroBackgroundVideo(index) {
     }
 }
 
-function openHeroTrailer(movie) {
-    const candidate = heroTrailers(movie)[0];
+let heroOverlayPlayer = null;
+let heroOverlayToken = 0;
 
-    if (!candidate?.key) {
-        return;
-    }
-
-    closeHeroTrailer();
-
-    const overlay = document.createElement("div");
-    overlay.className = "hero-trailer-overlay";
-    overlay.setAttribute("role", "dialog");
-    overlay.setAttribute("aria-modal", "true");
-    overlay.setAttribute("aria-label", `${movie.title} trailer`);
-
+function heroTrailerIframe(movie, candidate) {
     const embedUrl = new URL(
         `https://www.youtube-nocookie.com/embed/${encodeURIComponent(candidate.key)}`
     );
@@ -2099,6 +2159,100 @@ function openHeroTrailer(movie) {
         modestbranding: "1"
     }).toString();
 
+    return `
+        <iframe
+            src="${escapeHTML(embedUrl.toString())}"
+            title="${escapeHTML(movie.title)} official trailer"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allowfullscreen>
+        </iframe>
+    `;
+}
+
+async function mountHeroOverlayPlayer(overlay, movie, candidate, token) {
+    const frame = overlay.querySelector(".hero-trailer-frame");
+
+    if (!frame) return;
+
+    let YT = null;
+
+    try {
+        YT = await loadYouTubeApi();
+    } catch (error) {
+        console.warn("Using the basic hero trailer embed:", error);
+    }
+
+    if (token !== heroOverlayToken || !overlay.isConnected) return;
+
+    // Without the player API the trailer still plays, but it cannot be tracked.
+    if (!YT) {
+        frame.innerHTML = heroTrailerIframe(movie, candidate);
+        return;
+    }
+
+    const playerVars = {
+        autoplay: 1,
+        controls: 1,
+        playsinline: 1,
+        rel: 0,
+        modestbranding: 1
+    };
+
+    if (/^https?:$/.test(window.location.protocol)) {
+        playerVars.origin = window.location.origin;
+    }
+
+    let tracker = null;
+
+    heroOverlayPlayer = new YT.Player("hero-trailer-player", {
+        host: "https://www.youtube-nocookie.com",
+        videoId: candidate.key,
+        playerVars,
+        events: {
+            onReady: event => {
+                if (token !== heroOverlayToken) return;
+
+                tracker = startContinueTracker("hero", event.target, movie);
+            },
+            onStateChange: event => {
+                if (token !== heroOverlayToken) return;
+
+                continueStateChange(tracker, event.data);
+            },
+            onError: () => {
+                if (token !== heroOverlayToken) return;
+
+                finishContinueTracker("hero");
+                frame.innerHTML = heroTrailerIframe(movie, candidate);
+            }
+        }
+    });
+
+    const iframe = frame.querySelector("iframe");
+
+    if (iframe) {
+        iframe.title = `${movie.title} official trailer`;
+    }
+}
+
+function openHeroTrailer(movie) {
+    const candidate = heroTrailers(movie)[0];
+
+    if (!candidate?.key) {
+        return;
+    }
+
+    closeHeroTrailer();
+
+    const token = ++heroOverlayToken;
+
+    const overlay = document.createElement("div");
+    overlay.className = "hero-trailer-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", `${movie.title} trailer`);
+
     overlay.innerHTML = `
         <div class="hero-trailer-dialog">
             <button type="button"
@@ -2106,13 +2260,7 @@ function openHeroTrailer(movie) {
                     data-close-hero-trailer
                     aria-label="Close trailer">&times;</button>
             <div class="hero-trailer-frame">
-                <iframe
-                    src="${escapeHTML(embedUrl.toString())}"
-                    title="${escapeHTML(movie.title)} official trailer"
-                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                    referrerpolicy="strict-origin-when-cross-origin"
-                    allowfullscreen>
-                </iframe>
+                <div id="hero-trailer-player"></div>
             </div>
         </div>
     `;
@@ -2126,9 +2274,26 @@ function openHeroTrailer(movie) {
     document.body.appendChild(overlay);
     document.body.classList.add("hero-trailer-open");
     overlay.querySelector("[data-close-hero-trailer]")?.focus();
+
+    mountHeroOverlayPlayer(overlay, movie, candidate, token);
 }
 
 function closeHeroTrailer() {
+    heroOverlayToken++;
+
+    // Save the position before the player is removed.
+    finishContinueTracker("hero");
+
+    if (heroOverlayPlayer && typeof heroOverlayPlayer.destroy === "function") {
+        try {
+            heroOverlayPlayer.destroy();
+        } catch (error) {
+            console.warn("Unable to remove the hero trailer player:", error);
+        }
+    }
+
+    heroOverlayPlayer = null;
+
     document.querySelector(".hero-trailer-overlay")?.remove();
     document.body.classList.remove("hero-trailer-open");
 }
@@ -2313,119 +2478,561 @@ if (heroSection) {
     heroSection.addEventListener("focusout", startHeroTimer);
 }
 
-/* CONTINUE WATCHING */
+/* CONTINUE WATCHING
+   Saved per account by continue_watching_api.php. An entry is created only
+   when a trailer really starts playing (YouTube state PLAYING). */
 
-const continueWatching = [
-    { title: "The Dark Knight", year: 2008, progress: 65 },
-    { title: "The Truman Show", year: 1998, progress: 35 },
-    { title: "Inception", year: 2010, progress: 80 }
-];
+const CONTINUE_API = "continue_watching_api.php";
+const CONTINUE_SAVE_INTERVAL = 5000;   // ms between saves while playing
+const CONTINUE_DONE_RATIO = 0.95;      // 95% watched counts as finished
+const CONTINUE_MAX_ENTRIES = 20;
+const CONTINUE_OLD_CACHE_KEY = "cinemax-continue-cache-v1";
 
-const CONTINUE_CACHE_KEY = "cinemax-continue-cache-v1";
-const CONTINUE_CACHE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 hours
+let continueItems = [];
+let continueQueue = Promise.resolve();
+let activeTracker = null;
+let toastTimer = 0;
 
-function readContinueCache() {
-    try {
-        const cache = JSON.parse(localStorage.getItem(CONTINUE_CACHE_KEY));
-
-        if (
-            !cache ||
-            Date.now() - cache.time > CONTINUE_CACHE_MAX_AGE ||
-            !Array.isArray(cache.items) ||
-            !cache.items.length
-        ) {
-            return null;
-        }
-
-        return cache.items;
-    } catch {
-        return null;
-    }
-}
-
-function writeContinueCache(items) {
-    try {
-        localStorage.setItem(CONTINUE_CACHE_KEY, JSON.stringify({
-            time: Date.now(),
-            items
-        }));
-    } catch (error) {
-        console.warn("Unable to cache Continue Watching:", error);
-    }
-}
+// The old 24 hour cache is gone; clear what it left behind.
+try {
+    localStorage.removeItem(CONTINUE_OLD_CACHE_KEY);
+} catch {}
 
 const loadingHTML = text => `
     <p class="no-results">${escapeHTML(text)}</p>
 `;
 
-function paintContinueWatching(container, items) {
-    container.innerHTML = items.map(item =>
-        createContinueCard(item.movie, item.progress)
-    ).join("");
+function formatClock(totalSeconds) {
+    const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const rest = String(seconds % 60).padStart(2, "0");
+
+    return hours
+        ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}`
+        : `${minutes}:${rest}`;
 }
 
-async function renderContinueWatching() {
+function showToast(message) {
+    let toast = $("cinemax-toast");
+
+    if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "cinemax-toast";
+        toast.className = "cinemax-toast";
+        toast.setAttribute("role", "status");
+        toast.setAttribute("aria-live", "polite");
+        document.body.appendChild(toast);
+    }
+
+    toast.textContent = message;
+
+    // Restart the transition if a toast is already showing.
+    toast.classList.remove("is-visible");
+    void toast.offsetWidth;
+    toast.classList.add("is-visible");
+
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 3000);
+}
+
+function continueProgress(item) {
+    if (!item.duration) return 0;
+
+    return Math.min(100, Math.max(0, Math.round(item.position / item.duration * 100)));
+}
+
+function getContinueItem(id) {
+    return continueItems.find(item => String(item.id) === String(id)) || null;
+}
+
+function continueMovie(item) {
+    return {
+        id: String(item.id),
+        title: item.title,
+        year: item.year || "N/A",
+        rating: 0,
+        genres: [],
+        director: "",
+        cast: [],
+        poster: item.poster || "",
+        backdrop: item.backdrop || "",
+        backdropSmall: item.backdrop || "",
+        description: "",
+        mediaType: item.mediaType === "tv" ? "tv" : "movie",
+        trending: false,
+        topRated: false
+    };
+}
+
+/* Server calls */
+
+async function postContinue(payload) {
+    const response = await fetch(CONTINUE_API, {
+        method: "POST",
+        credentials: "same-origin",
+        // keepalive lets the request finish while the page is closing.
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || data.error) {
+        throw new Error(data.error || "Unable to update Continue Watching.");
+    }
+
+    return data;
+}
+
+// Used while the page is unloading, when nothing can wait in the queue.
+function postContinueOnLeave(payload) {
+    const body = JSON.stringify(payload);
+
+    try {
+        fetch(CONTINUE_API, {
+            method: "POST",
+            credentials: "same-origin",
+            keepalive: true,
+            headers: { "Content-Type": "application/json" },
+            body
+        }).catch(() => {});
+    } catch {
+        navigator.sendBeacon?.(
+            CONTINUE_API,
+            new Blob([body], { type: "application/json" })
+        );
+    }
+}
+
+function queueContinue(payload) {
+    continueQueue = continueQueue
+        .then(() => postContinue(payload))
+        .catch(error => {
+            console.warn("Continue Watching:", error);
+            return null;
+        });
+
+    return continueQueue;
+}
+
+/* The homepage row */
+
+function paintContinueWatching() {
     const container = $("continue-movies");
+    const section = $("continue");
 
     if (!container) return;
 
-    // Instant render from cache, no network needed.
-    const cached = readContinueCache();
+    const items = continueItems.slice(0, CONTINUE_MAX_ENTRIES);
 
-    if (cached) {
-        cached.forEach(item => register([item.movie]));
-        paintContinueWatching(container, cached);
+    items.forEach(item => {
+        if (!getMovie(item.id)) register([continueMovie(item)]);
+    });
+
+    // With nothing to resume, the whole section is hidden.
+    if (section) {
+        section.hidden = !items.length;
+        section.style.display = items.length ? "" : "none";
+    }
+
+    container.innerHTML = items.map(createContinueCard).join("");
+
+    renderContinueActions();
+}
+
+async function renderContinueWatching() {
+    // Hidden until the real list arrives, so no stale or fake rows flash up.
+    paintContinueWatching();
+
+    try {
+        const response = await fetch(CONTINUE_API, {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.error) {
+            throw new Error(data.error || "Unable to load Continue Watching.");
+        }
+
+        continueItems = Array.isArray(data.items) ? data.items : [];
+        paintContinueWatching();
+    } catch (error) {
+        console.warn("Unable to load Continue Watching:", error);
+    }
+}
+
+// Coming back with the Back button should show the newest progress.
+window.addEventListener("pageshow", event => {
+    if (event.persisted) renderContinueWatching();
+});
+
+/* Popup buttons: Resume and Remove */
+
+function renderContinueActions() {
+    document.querySelectorAll("[data-continue-for]").forEach(box => {
+        const item = getContinueItem(box.dataset.continueFor);
+        const id = escapeHTML(box.dataset.continueFor);
+
+        box.hidden = !item;
+
+        box.innerHTML = item
+            ? `
+                <button type="button"
+                        class="continue-btn continue-btn-primary"
+                        data-continue-resume="${id}">
+                    Resume from ${escapeHTML(formatClock(item.position))}
+                </button>
+                <button type="button"
+                        class="continue-btn"
+                        data-continue-startover="${id}">
+                    Start over
+                </button>
+                <button type="button"
+                        class="continue-btn continue-btn-quiet"
+                        data-continue-remove="${id}">
+                    Remove from Continue Watching
+                </button>
+            `
+            : "";
+    });
+}
+
+// When a saved trailer is played from the start, jump to the saved spot
+// automatically. Returns true if it moved the video.
+function tryAutoResume(player, movie) {
+    const item = getContinueItem(movie?.id);
+    const snapshot = item ? readPlayerSnapshot(player) : null;
+
+    if (
+        !item
+        || !snapshot
+        || snapshot.key !== item.videoKey
+        || snapshot.position > 2
+        || item.position < 3
+        || item.position / item.duration >= CONTINUE_DONE_RATIO
+    ) {
+        return false;
+    }
+
+    player.seekTo(Math.min(item.position, snapshot.duration - 1), true);
+    showToast(`Resuming from ${formatClock(item.position)}`);
+
+    return true;
+}
+
+function startOverFromContinue() {
+    const player = trailerPlayer;
+
+    trailerAutoResume = false;
+
+    if (!player || !trailerIsReady || typeof player.seekTo !== "function") {
+        showToast("The trailer is still loading. Try again in a moment.");
         return;
     }
 
-    container.innerHTML = loadingHTML("Loading your movies...");
+    player.seekTo(0, true);
+    player.playVideo();
+}
 
-    const results = await Promise.allSettled(
-        continueWatching.map(async item => {
-            const data = await fetchTMDB("search", {
-                query: item.title
-            });
+function resumeFromContinue(id) {
+    const item = getContinueItem(id);
 
-            const match = (data.results || []).find(movie =>
-                movie.title?.toLowerCase() === item.title.toLowerCase() &&
-                movie.release_date?.startsWith(String(item.year))
-            );
+    if (!item) return;
 
-            if (!match) return null;
+    trailerAutoResume = false;
 
-            const movie = normalizeTMDBMovie(match);
+    const player = trailerPlayer;
 
-            if (!movie) return null;
+    if (!player || !trailerIsReady || typeof player.seekTo !== "function") {
+        showToast("The trailer is still loading. Try again in a moment.");
+        return;
+    }
 
-            register([movie]);
+    let currentKey = "";
 
-            return { movie, progress: item.progress };
-        })
-    );
+    try {
+        currentKey = player.getVideoData?.().video_id || "";
+    } catch {}
 
-    const available = results
-        .filter(result => result.status === "fulfilled" && result.value)
-        .map(result => result.value);
+    // Only jump ahead when this is the same video that was saved.
+    if (currentKey && currentKey === item.videoKey) {
+        player.seekTo(item.position, true);
+    }
 
-    results
-        .filter(result => result.status === "rejected")
-        .forEach(result =>
-            console.error("Continue Watching error:", result.reason)
-        );
+    player.playVideo();
+}
 
-    if (available.length) {
-        paintContinueWatching(container, available);
+async function removeFromContinue(id) {
+    const key = String(id);
 
-        // Only cache a complete result.
-        if (available.length === continueWatching.length) {
-            writeContinueCache(available);
-        }
-    } else {
-        container.innerHTML = results.some(result => result.status === "rejected")
-            ? loadingHTML("Unable to load your movies right now.")
-            : loadingHTML("No movies available.");
+    // Stop saving the trailer that is playing right now, or it would add itself back.
+    if (activeTracker && String(activeTracker.movie.id) === key) {
+        clearInterval(activeTracker.timer);
+        activeTracker.added = false;
+    }
+
+    continueItems = continueItems.filter(item => String(item.id) !== key);
+    paintContinueWatching();
+    showToast("Removed from Continue Watching");
+
+    const data = await queueContinue({ action: "remove", id: key });
+
+    if (!data) {
+        showToast("Could not remove it. Please try again.");
+        renderContinueWatching();
     }
 }
+
+document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+
+    const resume = event.target.closest("[data-continue-resume]");
+
+    if (resume) {
+        event.preventDefault();
+        resumeFromContinue(resume.dataset.continueResume);
+        return;
+    }
+
+    const startOver = event.target.closest("[data-continue-startover]");
+
+    if (startOver) {
+        event.preventDefault();
+        startOverFromContinue();
+        return;
+    }
+
+    const remove = event.target.closest("[data-continue-remove]");
+
+    if (remove) {
+        event.preventDefault();
+        removeFromContinue(remove.dataset.continueRemove);
+    }
+});
+
+/* Tracking a trailer that is playing */
+
+function readPlayerSnapshot(player) {
+    try {
+        const position = Number(player.getCurrentTime());
+        const duration = Number(player.getDuration());
+        const key = player.getVideoData?.().video_id || "";
+
+        if (
+            !Number.isFinite(position)
+            || !Number.isFinite(duration)
+            || duration <= 0
+            || !/^[\w-]{6,20}$/.test(key)
+        ) {
+            return null;
+        }
+
+        return {
+            key,
+            duration,
+            position: Math.min(Math.max(position, 0), duration)
+        };
+    } catch {
+        return null;
+    }
+}
+
+function startContinueTracker(source, player, movie) {
+    // Only real TMDB movies (numeric IDs) are tracked, not the sample fallbacks.
+    if (!movie || !/^\d+$/.test(String(movie.id)) || !movie.title) {
+        return null;
+    }
+
+    if (activeTracker) {
+        finishContinueTracker(activeTracker.source);
+    }
+
+    const poster = String(movie.poster || "");
+    const backdrop = String(movie.backdrop || "")
+        .replace("/t/p/original/", "/t/p/w780/")
+        .replace("/t/p/w1280/", "/t/p/w780/");
+
+    activeTracker = {
+        source,
+        player,
+        movie: {
+            id: String(movie.id),
+            title: String(movie.title),
+            year: movie.year === undefined || movie.year === null ? "" : String(movie.year),
+            poster,
+            backdrop,
+            mediaType: movie.mediaType === "tv" ? "tv" : "movie"
+        },
+        timer: 0,
+        added: false,
+        lastSnapshot: null
+    };
+
+    return activeTracker;
+}
+
+function buildContinuePayload(tracker, snapshot, completed) {
+    return {
+        action: "save",
+        completed,
+        movie: {
+            ...tracker.movie,
+            videoKey: snapshot.key,
+            position: Math.round(snapshot.position * 100) / 100,
+            duration: Math.round(snapshot.duration * 100) / 100
+        }
+    };
+}
+
+function applyLocalContinue(payload) {
+    const movie = payload.movie;
+
+    continueItems = continueItems.filter(item => String(item.id) !== movie.id);
+
+    if (!payload.completed) {
+        continueItems.unshift({
+            ...movie,
+            updated_at: new Date().toISOString()
+        });
+        continueItems = continueItems.slice(0, CONTINUE_MAX_ENTRIES);
+    }
+}
+
+function persistContinue(tracker, snapshot, { completed = false, repaint = false } = {}) {
+    tracker.lastSnapshot = snapshot;
+
+    const payload = buildContinuePayload(tracker, snapshot, completed);
+
+    applyLocalContinue(payload);
+    renderContinueActions();
+
+    return queueContinue(payload).then(data => {
+        if (data && repaint) {
+            continueItems = Array.isArray(data.items) ? data.items : continueItems;
+        }
+
+        if (repaint) paintContinueWatching();
+    });
+}
+
+function completeContinue(tracker, snapshot, options = {}) {
+    clearInterval(tracker.timer);
+    tracker.added = false;
+
+    if (!snapshot) return Promise.resolve();
+
+    return persistContinue(tracker, snapshot, { ...options, completed: true, repaint: true });
+}
+
+function reachedEnd(snapshot) {
+    return snapshot.position / snapshot.duration >= CONTINUE_DONE_RATIO;
+}
+
+function flushContinueTracker(tracker, options = {}) {
+    if (!tracker || !tracker.added) return Promise.resolve();
+
+    const snapshot = readPlayerSnapshot(tracker.player) || tracker.lastSnapshot;
+
+    if (!snapshot) return Promise.resolve();
+
+    return reachedEnd(snapshot)
+        ? completeContinue(tracker, snapshot, options)
+        : persistContinue(tracker, snapshot, options);
+}
+
+function continueStateChange(tracker, state) {
+    if (!tracker || tracker !== activeTracker) return;
+
+    const states = window.YT?.PlayerState;
+
+    if (!states) return;
+
+    if (state === states.PLAYING) {
+        clearInterval(tracker.timer);
+
+        const snapshot = readPlayerSnapshot(tracker.player);
+
+        if (!snapshot) return;
+
+        if (reachedEnd(snapshot)) {
+            completeContinue(tracker, snapshot);
+            return;
+        }
+
+        // The first PLAYING state is what adds the movie to Continue Watching.
+        tracker.added = true;
+        persistContinue(tracker, snapshot, { repaint: false });
+
+        tracker.timer = setInterval(() => {
+            const current = readPlayerSnapshot(tracker.player);
+
+            if (!current || !tracker.added) return;
+
+            if (reachedEnd(current)) {
+                completeContinue(tracker, current);
+            } else {
+                persistContinue(tracker, current);
+            }
+        }, CONTINUE_SAVE_INTERVAL);
+
+        return;
+    }
+
+    if (state === states.PAUSED) {
+        clearInterval(tracker.timer);
+        flushContinueTracker(tracker, { repaint: true });
+        return;
+    }
+
+    if (state === states.ENDED) {
+        clearInterval(tracker.timer);
+
+        if (!tracker.added) return;
+
+        completeContinue(tracker, readPlayerSnapshot(tracker.player) || tracker.lastSnapshot);
+    }
+}
+
+// Saves right away and stops tracking. Called when a popup or overlay closes.
+function finishContinueTracker(source) {
+    const tracker = activeTracker;
+
+    if (!tracker || tracker.source !== source) return Promise.resolve();
+
+    clearInterval(tracker.timer);
+
+    const saving = flushContinueTracker(tracker, { repaint: true });
+
+    activeTracker = null;
+
+    return saving;
+}
+
+// Leaving the page: the request must survive the unload.
+function saveContinueOnLeave() {
+    const tracker = activeTracker;
+
+    if (!tracker || !tracker.added) return;
+
+    const snapshot = readPlayerSnapshot(tracker.player) || tracker.lastSnapshot;
+
+    if (!snapshot) return;
+
+    postContinueOnLeave(
+        buildContinuePayload(tracker, snapshot, reachedEnd(snapshot))
+    );
+}
+
+window.addEventListener("pagehide", saveContinueOnLeave);
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveContinueOnLeave();
+});
 
 /* HOME ROWS */
 
@@ -2501,6 +3108,314 @@ document.addEventListener("watchlist:change", () => {
         updateWatchButton(modalButton, { id: modalButton.dataset.movieId });
     }
 });
+
+/* PERSON DETAILS
+   Opened from the cast list in the movie popup: photo, biography and
+   the person's other movies. Clicking one of those movies opens its popup. */
+
+let personRequestNumber = 0;
+let personLastFocused = null;
+
+function getPersonOverlay() {
+    return $("person-overlay");
+}
+
+function personAge(birthday, deathday) {
+    const born = new Date(`${birthday}T00:00:00`);
+    const end = deathday ? new Date(`${deathday}T00:00:00`) : new Date();
+
+    if (!birthday || Number.isNaN(born.getTime()) || Number.isNaN(end.getTime())) {
+        return null;
+    }
+
+    let age = end.getFullYear() - born.getFullYear();
+    const months = end.getMonth() - born.getMonth();
+
+    if (months < 0 || (months === 0 && end.getDate() < born.getDate())) {
+        age--;
+    }
+
+    return age >= 0 ? age : null;
+}
+
+function formatPersonDate(value) {
+    const date = new Date(`${value}T00:00:00`);
+
+    return Number.isNaN(date.getTime())
+        ? ""
+        : date.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+}
+
+function personMovies(credits) {
+    const seen = new Set();
+
+    const movies = [...(credits?.cast || []), ...(credits?.crew || [])]
+        .filter(item => item && item.id && (item.title || item.original_title))
+        .sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0))
+        .filter(item => {
+            const key = String(item.id);
+
+            if (seen.has(key)) return false;
+            seen.add(key);
+
+            return true;
+        })
+        .map(normalizeTMDBMovie)
+        .filter(Boolean);
+
+    // Prefer movies that have a poster, unless that leaves too few.
+    const withPoster = movies.filter(movie => movie.poster);
+
+    return (withPoster.length >= 4 ? withPoster : movies).slice(0, 24);
+}
+
+function renderPersonSheet(data) {
+    const person = data?.person || {};
+    const name = person.name || "Unknown";
+    const movies = register(personMovies(data?.credits));
+    const age = personAge(person.birthday, person.deathday);
+
+    const photo = person.profile_path
+        ? `<img src="${TMDB_IMAGE_BASE}w500${escapeHTML(person.profile_path)}"
+                alt="${escapeHTML(name)}">`
+        : `<div class="cast-placeholder"><i data-lucide="user"></i></div>`;
+
+    const facts = [];
+
+    if (person.birthday) facts.push(["Birthday", formatPersonDate(person.birthday)]);
+    if (person.deathday) facts.push(["Died", formatPersonDate(person.deathday)]);
+    if (age !== null) facts.push([person.deathday ? "Age at death" : "Age", String(age)]);
+    if (person.place_of_birth) facts.push(["Place of birth", person.place_of_birth]);
+
+    const biography = String(person.biography || "").trim();
+    const longBiography = biography.length > 320;
+
+    return `
+        <div class="pd-top">
+            <div class="pd-photo">${photo}</div>
+
+            <div class="pd-info">
+                ${person.known_for_department
+                    ? `<p class="pd-department">${escapeHTML(person.known_for_department)}</p>`
+                    : ""}
+
+                <h2 class="pd-name" id="person-title">${escapeHTML(name)}</h2>
+
+                ${facts.length
+                    ? `<dl class="pd-facts">
+                        ${facts.map(([label, value]) => `
+                            <div>
+                                <dt>${escapeHTML(label)}</dt>
+                                <dd>${escapeHTML(value)}</dd>
+                            </div>
+                        `).join("")}
+                       </dl>`
+                    : ""}
+
+                <h3>Biography</h3>
+                <p class="pd-bio ${longBiography ? "is-collapsed" : ""}">${
+                    biography
+                        ? escapeHTML(biography)
+                        : "No biography available."
+                }</p>
+
+                ${longBiography
+                    ? `<button type="button" class="pd-more" data-person-more>See more</button>`
+                    : ""}
+            </div>
+        </div>
+
+        <section class="pd-movies-section">
+            <h3>Known For</h3>
+
+            ${movies.length
+                ? `<div class="pd-movies">
+                    ${movies.map(movie => `
+                        <button type="button"
+                                class="pd-movie"
+                                data-person-movie="${escapeHTML(movie.id)}">
+                            ${movie.poster
+                                ? `<img src="${escapeHTML(movie.poster)}"
+                                        alt="${escapeHTML(movie.title)} poster"
+                                        loading="lazy">`
+                                : `<div class="cast-placeholder"><i data-lucide="film"></i></div>`}
+                            <span class="pd-movie-title">${escapeHTML(movie.title)}</span>
+                            <span class="pd-movie-year">${escapeHTML(movie.year)}</span>
+                        </button>
+                    `).join("")}
+                   </div>`
+                : `<p class="modal-muted">No movies available.</p>`}
+        </section>
+    `;
+}
+
+function ensurePersonOverlay() {
+    let overlay = getPersonOverlay();
+
+    if (overlay) return overlay;
+
+    overlay = document.createElement("div");
+    overlay.id = "person-overlay";
+    overlay.className = "pd-overlay";
+    overlay.hidden = true;
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "person-title");
+
+    overlay.innerHTML = `
+        <div class="pd-panel">
+            <button type="button"
+                    class="pd-close"
+                    data-close-person
+                    aria-label="Close details">&times;</button>
+            <div class="pd-content"></div>
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    return overlay;
+}
+
+async function openPerson(id, trigger) {
+    if (!/^\d+$/.test(String(id))) return;
+
+    const request = ++personRequestNumber;
+
+    personLastFocused = trigger || document.activeElement;
+
+    // The trailer stops while the person's details are open.
+    try {
+        trailerPlayer?.pauseVideo?.();
+    } catch {}
+
+    const overlay = ensurePersonOverlay();
+    const content = overlay.querySelector(".pd-content");
+
+    content.innerHTML = `<p class="modal-muted pd-status">Loading details...</p>`;
+    overlay.hidden = false;
+    overlay.scrollTop = 0;
+    overlay.querySelector(".pd-close")?.focus();
+
+    try {
+        const data = await fetchTMDB("person", { id });
+
+        if (request !== personRequestNumber) return;
+
+        content.innerHTML = renderPersonSheet(data);
+        refreshIcons();
+    } catch (error) {
+        if (request !== personRequestNumber) return;
+
+        console.error("Person details error:", error);
+
+        content.innerHTML = `
+            <p class="modal-muted pd-status">
+                Unable to load these details. Please try again.
+            </p>
+        `;
+    }
+}
+
+function closePerson({ restoreFocus = true } = {}) {
+    const overlay = getPersonOverlay();
+
+    personRequestNumber++;
+
+    if (!overlay || overlay.hidden) return;
+
+    overlay.hidden = true;
+    overlay.querySelector(".pd-content").innerHTML = "";
+
+    if (restoreFocus && personLastFocused && typeof personLastFocused.focus === "function") {
+        personLastFocused.focus();
+    }
+}
+
+document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+
+    const target = event.target;
+
+    const personButton = target.closest("[data-open-person]");
+
+    if (personButton) {
+        event.preventDefault();
+        openPerson(personButton.dataset.openPerson, personButton);
+        return;
+    }
+
+    if (target.closest("[data-close-person]") || target.id === "person-overlay") {
+        closePerson();
+        return;
+    }
+
+    const moreButton = target.closest("[data-person-more]");
+
+    if (moreButton) {
+        const biography = moreButton.parentElement?.querySelector(".pd-bio");
+        const collapsed = biography?.classList.toggle("is-collapsed");
+
+        moreButton.textContent = collapsed ? "See more" : "See less";
+        return;
+    }
+
+    const movieButton = target.closest("[data-person-movie]");
+
+    if (movieButton) {
+        const movie = getMovie(movieButton.dataset.personMovie);
+
+        closePerson({ restoreFocus: false });
+
+        if (movie) openModal(movie);
+    }
+});
+
+// Runs before the movie popup's own key handler, so Escape and Tab
+// only affect the person details while they are open.
+document.addEventListener("keydown", event => {
+    const overlay = getPersonOverlay();
+
+    if (!overlay || overlay.hidden) return;
+
+    if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closePerson();
+        return;
+    }
+
+    if (event.key !== "Tab") return;
+
+    event.stopImmediatePropagation();
+
+    const focusable = [
+        ...overlay.querySelectorAll("button:not([disabled]), a[href]")
+    ];
+
+    if (!focusable.length) {
+        event.preventDefault();
+        return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (!overlay.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
+}, true);
 
 /* SEARCH */
 
@@ -3196,3 +4111,33 @@ if (hasHomeMovieRows) {
 } else if ($("popular-movies")) {
     loadMoviesCatalog();
 }
+
+
+/*Movies that admins added in the dashboard*/
+async function loadCatalogRow() {
+    const section = $("catalog-section");
+    const container = $("catalog-movies");
+
+    if (!section || !container) return;
+
+    try {
+        const data = await fetchTMDB("catalog");
+        const movies = register(
+            (data.results || []).map(normalizeTMDBMovie).filter(Boolean)
+        );
+
+        if (!movies.length) {
+            section.hidden = true;
+            return;
+        }
+
+        container.innerHTML = movies.map(movie => createMovieCard(movie)).join("");
+        section.hidden = false;
+        refreshIcons();
+    } catch (error) {
+        console.warn("Unable to load the CineMax catalog row:", error);
+        section.hidden = true;
+    }
+}
+
+loadCatalogRow();

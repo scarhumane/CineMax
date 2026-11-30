@@ -7,6 +7,8 @@ if (($_SESSION["role"] ?? "") === "admin") {
     exit("Administrator accounts do not have subscriptions.");
 }
 
+require_once __DIR__ . "/../06 - Admin/cinemax_shared.php";
+
 // FILE LOCATION
 
 $usersFile = __DIR__ . '/../03 - Data/users.json';
@@ -222,6 +224,11 @@ if ($userIndex === null) {
 $data["users"][$userIndex]["subscription_plan"] = $plan;
 $data["users"][$userIndex]["billing_period"] = $billingPeriod;
 $data["users"][$userIndex]["subscription_status"] = "active";
+unset($data["users"][$userIndex]["expired_at"]);
+
+if (($data["users"][$userIndex]["subscribed_at"] ?? "") === "") {
+    $data["users"][$userIndex]["subscribed_at"] = gmdate("c");
+}
 
 // Save payment information for paid plans
 if ($plan !== "CineMax Basic") {
@@ -230,11 +237,17 @@ if ($plan !== "CineMax Basic") {
     $data["users"][$userIndex]["customer_name"] = $customerName;
     $data["users"][$userIndex]["payment_reference"] = $paymentReference;
 
+    // The next payment is due one billing period from today.
+    $data["users"][$userIndex]["next_charge"] = cinemax_next_charge_date($billingPeriod);
+    $data["users"][$userIndex]["last_payment_at"] = gmdate("c");
+
 } else {
 
     unset($data["users"][$userIndex]["payment_method"]);
     unset($data["users"][$userIndex]["customer_name"]);
     unset($data["users"][$userIndex]["payment_reference"]);
+    unset($data["users"][$userIndex]["next_charge"]);
+    unset($data["users"][$userIndex]["last_payment_at"]);
 }
 
 // WRITE UPDATED USER DATA
@@ -251,6 +264,24 @@ if ($updatedJson === false) {
 if (file_put_contents($usersFile, $updatedJson, LOCK_EX) === false) {
     showError("Unable to save your subscription. Please try again.");
 }
+
+// RECORD THE PAYMENT FOR THE ADMIN DASHBOARD
+
+$memberName = (string) ($data["users"][$userIndex]["username"] ?? "");
+
+if ($plan !== "CineMax Basic") {
+    cinemax_log_payment([
+        "username"  => $memberName,
+        "email"     => $email,
+        "plan"      => $plan,
+        "period"    => $billingPeriod,
+        "method"    => $paymentMethod,
+        "reference" => $paymentReference,
+        "customer"  => $customerName
+    ]);
+}
+
+cinemax_log_event("subscribed", $memberName, $plan . " (" . $billingPeriod . ")");
 
 // UPDATE SESSION
 

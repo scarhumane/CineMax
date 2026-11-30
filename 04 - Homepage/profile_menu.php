@@ -1,4 +1,3 @@
-
 <?php
 
 function render_profile_menu(): string
@@ -52,6 +51,13 @@ function render_profile_menu(): string
             </div>
 
             <div class="profile-dropdown-divider"></div>
+
+            <?php if (session_is_admin()): ?>
+                <a href="../06 - Admin/dashboard.php" class="profile-dropdown-item">
+                    <i data-lucide="shield-check"></i>
+                    <span>Admin Dashboard</span>
+                </a>
+            <?php endif; ?>
 
             <a href="#" class="profile-dropdown-item">
                 <i data-lucide="user-round"></i>

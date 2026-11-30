@@ -22,7 +22,7 @@ function escapeHTML(value) {
 
         '"': "&quot;",
 
-        "'": "'"
+        "'": "&#39;"
 
     })[character]);
 
@@ -160,7 +160,16 @@ async function fetchTMDB(type, {
 
     }
 
-    return data;
+    // Support both cached and direct TMDB response structures.
+    const result = data.data ?? data;
+
+    if (result.error) {
+
+        throw new Error(result.error);
+
+    }
+
+    return result;
 
 }
 
@@ -818,247 +827,23 @@ if (backButton) {
 
 }
 
-/* MOVIE DETAILS MODAL */
+/* MOVIE DETAILS POPUP
+   The popup is shared with the homepage (movie_modal.js): trailer,
+   Continue Watching, watchlist, reviews, cast and person details. */
 
-let lastFocused = null;
-let modalRequestNumber = 0;
+function openMovie(id) {
 
-function getModal() {
-    return $("movie-modal");
-}
+    if (!window.CineMaxModal) {
 
-function showModal() {
-    const modal = getModal();
+        console.warn("movie_modal.js is not loaded.");
 
-    if (!modal) return;
+        return;
 
-    modal.hidden = false;
-    // homepage.css only shows the modal when it has the "active" class.
-    modal.classList.add("active");
-    modal.setAttribute("aria-hidden", "false");
-
-    document.body.classList.add("modal-open");
-
-    modal.querySelector(".modal-close")?.focus();
-
-    refreshIcons();
-}
-
-function getTrailerKey(videos) {
-    const rank = video =>
-        (video.type === "Trailer" ? 0 : 2) + (video.official ? 0 : 1);
-
-    const candidates = (videos || [])
-        .filter(video =>
-            video.site === "YouTube" &&
-            /^[\w-]{6,20}$/.test(video.key || "") &&
-            ["Trailer", "Teaser"].includes(video.type)
-        )
-        .sort((a, b) => rank(a) - rank(b));
-
-    return candidates[0]?.key || "";
-}
-
-function modalBodyHTML(movie, details) {
-    const d = details || {};
-
-    const title = d.title || movie.title;
-
-    const year = d.release_date
-        ? d.release_date.slice(0, 4)
-        : movie.year;
-
-    const runtime = d.runtime
-        ? `${Math.floor(d.runtime / 60)}h ${d.runtime % 60}m`
-        : "";
-
-    const rating = d.vote_average ?? movie.rating;
-
-    const genreList = d.genres
-        ? d.genres.map(genre => genre.name)
-        : (movie.genres || []);
-
-    const overview = d.overview || movie.description || "No synopsis available.";
-
-    const director = (d.credits?.crew || [])
-        .find(person => person.job === "Director");
-
-    const cast = (d.credits?.cast || []).slice(0, 12);
-
-    const recommendations = register(
-        (d.recommendations?.results || [])
-            .map(normalizeTMDBMovie)
-            .filter(Boolean)
-    ).slice(0, 8);
-
-    const metaParts = [escapeHTML(year)];
-
-    if (runtime) metaParts.push(escapeHTML(runtime));
-
-    metaParts.push(
-        `<span class="modal-rating">\u2605 ${formatRating(rating)}</span>`
-    );
-
-    return `
-        <h2 id="modal-title">${escapeHTML(title)}</h2>
-
-        <p class="modal-meta">${metaParts.join(" \u00B7 ")}</p>
-
-        <div class="modal-tags">
-            ${genreList.map(genre => `
-                <span class="tag">${escapeHTML(genre)}</span>
-            `).join("")}
-        </div>
-
-        <p class="modal-description">${escapeHTML(overview)}</p>
-
-        ${director ? `
-            <div class="modal-credits">
-                <p><span>Director</span>${escapeHTML(director.name)}</p>
-            </div>
-        ` : ""}
-
-        ${cast.length ? `
-            <section class="modal-section">
-                <h3>Cast</h3>
-                <div class="modal-cast-grid">
-                    ${cast.map(person => `
-                        <article class="modal-cast-item">
-                            ${person.profile_path
-                                ? `<img
-                                    src="${TMDB_IMAGE_BASE}w185${escapeHTML(person.profile_path)}"
-                                    alt="${escapeHTML(person.name)}"
-                                    loading="lazy">`
-                                : `<div class="cast-placeholder">
-                                    <i data-lucide="user"></i>
-                                </div>`}
-                            <p>${escapeHTML(person.name)}</p>
-                            <span>${escapeHTML(person.character || "")}</span>
-                        </article>
-                    `).join("")}
-                </div>
-            </section>
-        ` : ""}
-
-        ${recommendations.length ? `
-            <section class="modal-section">
-                <h3>More Like This</h3>
-                <div class="modal-recommendations">
-                    ${recommendations.map(item => `
-                        <button
-                            type="button"
-                            class="recommendation-card"
-                            data-open-movie="${escapeHTML(item.id)}">
-                            ${item.poster
-                                ? `<img
-                                    src="${escapeHTML(item.poster)}"
-                                    alt="${escapeHTML(item.title)} poster"
-                                    loading="lazy">`
-                                : `<div class="poster-placeholder">
-                                    ${escapeHTML(item.title)}
-                                </div>`}
-                            <span>${escapeHTML(item.title)}</span>
-                            <small>${escapeHTML(item.year)}</small>
-                        </button>
-                    `).join("")}
-                </div>
-            </section>
-        ` : ""}
-    `;
-}
-
-async function openModal(movie) {
-    const modal = getModal();
-
-    if (!modal || !movie) return;
-
-    lastFocused = document.activeElement;
-
-    const media = modal.querySelector(".modal-media");
-    const body = modal.querySelector(".modal-body");
-    const panel = modal.querySelector(".modal-panel");
-
-    if (!media || !body || !panel) return;
-
-    const requestId = ++modalRequestNumber;
-
-    // Show what we already know right away; the full details follow.
-    panel.classList.remove("has-trailer");
-    panel.style.setProperty(
-        "--modal-backdrop",
-        movie.backdrop ? `url("${movie.backdrop}")` : "none"
-    );
-
-    media.innerHTML = createPoster(movie);
-    body.innerHTML = modalBodyHTML(movie, null);
-
-    showModal();
-
-    try {
-        const details = await fetchTMDB("movie", { id: movie.id });
-
-        if (requestId !== modalRequestNumber) return;
-
-        if (details.backdrop_path) {
-            panel.style.setProperty(
-                "--modal-backdrop",
-                `url("${TMDB_IMAGE_BASE}original${details.backdrop_path}")`
-            );
-        }
-
-        const trailerKey = getTrailerKey(details.videos?.results);
-
-        if (trailerKey) {
-            panel.classList.add("has-trailer");
-
-            media.innerHTML = `
-                <div class="modal-trailer-player">
-                    <iframe
-                        src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailerKey)}?rel=0&modestbranding=1&playsinline=1"
-                        title="${escapeHTML(details.title || movie.title)} trailer"
-                        allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
-                        referrerpolicy="strict-origin-when-cross-origin"
-                        allowfullscreen>
-                    </iframe>
-                </div>
-            `;
-        }
-
-        body.innerHTML = modalBodyHTML(movie, details);
-
-        refreshIcons();
-    } catch (error) {
-        // Keep the basic popup if the full details cannot be loaded.
-        console.warn("Unable to load full movie details:", error);
     }
-}
 
-function closeModal() {
-    const modal = getModal();
+    // Cards on this page know a little about each movie already.
+    CineMaxModal.openMovie(getMovie(id) || String(id));
 
-    if (!modal || modal.hidden) return;
-
-    modalRequestNumber++;
-
-    const panel = modal.querySelector(".modal-panel");
-
-    // Emptying the media area also stops any playing trailer.
-    const media = modal.querySelector(".modal-media");
-
-    if (media) media.innerHTML = "";
-
-    panel?.classList.remove("has-trailer");
-    panel?.style.removeProperty("--modal-backdrop");
-
-    modal.hidden = true;
-    modal.classList.remove("active");
-    modal.setAttribute("aria-hidden", "true");
-
-    document.body.classList.remove("modal-open");
-
-    if (lastFocused && typeof lastFocused.focus === "function") {
-        lastFocused.focus();
-    }
 }
 
 /* CLICK EVENTS */
@@ -1079,109 +864,14 @@ document.addEventListener("click", event => {
 
     }
 
+    // Buttons inside the popup ("More Like This") are handled by the popup.
     const movieButton = target.closest("[data-open-movie]");
 
-    if (movieButton) {
+    if (movieButton && !movieButton.closest("#movie-modal")) {
 
         event.preventDefault();
 
-        const openId = movieButton.dataset.openMovie;
-
-        openModal(
-
-            getMovie(openId) ||
-
-            (/^\d+$/.test(String(openId))
-                ? { id: String(openId), title: "", year: "", rating: 0, genres: [], description: "" }
-                : null)
-
-        );
-
-        return;
-
-    }
-
-    if (target.closest("[data-close-modal]")) {
-
-        closeModal();
-
-    }
-
-});
-
-/* KEYBOARD EVENTS */
-
-document.addEventListener("keydown", event => {
-
-    if (event.key === "Escape") {
-
-        closeModal();
-
-        return;
-
-    }
-
-    const modal = getModal();
-
-    if (
-
-        event.key !== "Tab" ||
-
-        !modal ||
-
-        modal.hidden
-
-    ) {
-
-        return;
-
-    }
-
-    const focusable = [
-
-        ...modal.querySelectorAll(
-
-            'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
-        )
-
-    ];
-
-    if (!focusable.length) {
-
-        event.preventDefault();
-
-        return;
-
-    }
-
-    const first = focusable[0];
-
-    const last = focusable[focusable.length - 1];
-
-    if (
-
-        event.shiftKey &&
-
-        document.activeElement === first
-
-    ) {
-
-        event.preventDefault();
-
-        last.focus();
-
-    } else if (
-
-        !event.shiftKey &&
-
-        document.activeElement === last
-
-    ) {
-
-        event.preventDefault();
-
-        first.focus();
+        openMovie(movieButton.dataset.openMovie);
 
     }
 
@@ -1190,5 +880,3 @@ document.addEventListener("keydown", event => {
 showGenreBrowser();
 
 loadGenres();
-
-refreshIcons();

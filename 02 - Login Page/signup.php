@@ -22,6 +22,14 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     exit;
 }
 
+// Signups can be switched off in the admin dashboard (Settings > Platform).
+$settingsFile = __DIR__ . '/../03 - Data/settings.json';
+$siteSettings = is_readable($settingsFile) ? json_decode((string) file_get_contents($settingsFile), true) : null;
+
+if (is_array($siteSettings) && ($siteSettings["signups_enabled"] ?? true) === false) {
+    signupFail("closed");
+}
+
 // Get submitted values
 $username = trim($_POST["username"] ?? "");
 $email = trim($_POST["email"] ?? "");

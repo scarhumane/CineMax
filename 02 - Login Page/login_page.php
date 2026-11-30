@@ -59,6 +59,20 @@ foreach ($data["users"] as $user) {
         // VERIFY PASSWORD
         if (password_verify($password, $hashedPassword)) {
 
+            // ADMIN ACCOUNTS MUST USE THE SEPARATE ADMIN LOGIN
+            if (($user["role"] ?? "") === "admin") {
+                break;
+            }
+
+            // BLOCK SUSPENDED OR DEACTIVATED ACCOUNTS
+            // Checked after the password, so only the owner sees the status
+            $accountStatus = (string) ($user["account_status"] ?? "active");
+
+            if ($accountStatus !== "active") {
+                header("Location: login_page.html?account=" . rawurlencode($accountStatus));
+                exit;
+            }
+
             // REGENERATE SESSION ID
             session_regenerate_id(true);
 

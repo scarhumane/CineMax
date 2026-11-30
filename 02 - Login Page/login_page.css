@@ -2379,7 +2379,7 @@ body.cinema-login-page {
     .cinema-login-header {
         flex-direction: column;
         gap: 18px;
-        padding: 20px 0;
+        padding: 15px 0;
     }
 
     .cinema-login-logo {
@@ -4259,4 +4259,230 @@ body.cinema-login-page .login-notice {
     font-size: 13px;
     font-weight: 400;
     line-height: 1.5;
+}
+/* ---------- Admin portal link in the footer ---------- */
+.cinema-login-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cinema-login-footer .admin-portal-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    margin-left: auto;
+    margin-right: 0;
+
+    min-height: 42px;
+    padding: 10px 20px;
+
+    background: rgba(92, 195, 220, 0.10);
+    border: 1px solid rgba(92, 195, 220, 0.42);
+    border-radius: 999px;
+
+    color: #8bdcf4;
+    font-family: "Hanken Grotesk", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+
+    text-decoration: none;
+
+    transition: all 0.25s ease;
+}
+
+.cinema-login-footer .admin-portal-link svg {
+    width: 17px;
+    height: 17px;
+    stroke-width: 1.8;
+}
+
+.cinema-login-footer .admin-portal-link:hover {
+    background: rgba(92, 195, 220, 0.18);
+    border-color: #5cc3dc;
+    color: #d6f5ff;
+
+    box-shadow:
+        0 0 12px rgba(92, 195, 220, 0.15),
+        0 0 24px rgba(92, 195, 220, 0.08);
+
+    transform: translateY(-2px);
+}
+
+.cinema-login-footer .admin-portal-link:active {
+    transform: translateY(0);
+}
+
+.cinema-login-footer .admin-portal-link:focus-visible {
+    outline: 2px solid #5cc3dc;
+    outline-offset: 4px;
+}
+/* ---------- Fit the login pages on one screen ---------- */
+/* Only pages with #login-form (user login and admin login), on wider screens */
+
+@media (min-width: 761px) {
+    body.cinema-login-page:has(#login-form) .cinema-login-header {
+        padding: 15px 0;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-main {
+        padding: 6px 20px 14px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-card {
+        max-width: 500px;
+        padding: 24px 40px 22px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-admit {
+        padding: 5px 11px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-heading {
+        margin: 12px 0 16px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-heading h1 {
+        margin: 0;
+        font-size: 38px;
+        line-height: 1.02;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-heading p {
+        margin-top: 8px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-field {
+        margin-bottom: 12px;
+    }
+
+    body.cinema-login-page #login-form .cinema-login-field input {
+        height: 52px;
+        padding-top: 18px;
+        padding-bottom: 4px;
+    }
+
+    body.cinema-login-page #login-form .cinema-login-field label {
+        top: 16px;
+    }
+
+    body.cinema-login-page #login-form .cinema-login-field input:focus + label,
+    body.cinema-login-page #login-form .cinema-login-field input:not(:placeholder-shown) + label {
+        transform: translateY(-10px) scale(0.78);
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-options {
+        margin: 0 0 14px auto;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-button {
+        min-height: 48px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-divider {
+        margin: 16px 0 12px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-footer {
+        padding: 10px 0 12px;
+    }
+}
+
+/* Bigger login form when the window is tall enough */
+@media (min-width: 761px) and (min-height: 800px) {
+    body.cinema-login-page:has(#login-form) .cinema-login-card {
+        max-width: 580px;
+        padding: 34px 52px 32px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-admit {
+        padding: 7px 13px;
+        font-size: 11px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-heading {
+        margin: 18px 0 24px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-heading h1 {
+        font-size: 48px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-heading p {
+        margin-top: 12px;
+        font-size: 16px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-field {
+        margin-bottom: 16px;
+    }
+
+    body.cinema-login-page #login-form .cinema-login-field input {
+        height: 62px;
+        padding-top: 22px;
+        padding-bottom: 6px;
+        font-size: 16px;
+    }
+
+    body.cinema-login-page #login-form .cinema-login-field label {
+        top: 20px;
+        font-size: 15px;
+    }
+
+    body.cinema-login-page #login-form .cinema-login-field input:focus + label,
+    body.cinema-login-page #login-form .cinema-login-field input:not(:placeholder-shown) + label {
+        transform: translateY(-12px) scale(0.78);
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-options {
+        margin-bottom: 20px;
+        font-size: 13px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-button {
+        min-height: 58px;
+        font-size: 17px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-divider {
+        margin: 24px 0 18px;
+    }
+
+    body.cinema-login-page:has(#login-form) .cinema-login-signup {
+        font-size: 14px;
+    }
+}
+.cinema-login-button + .cinema-login-signup {
+    margin-top: 18px;
+    margin-bottom: 4px;
+}
+
+.recovery-expiry {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: fit-content;
+    margin: 20px auto 8px;
+    padding: 8px 16px;
+    border: 1px solid rgba(214, 233, 245, 0.16);
+    border-radius: 999px;
+    background: rgba(214, 233, 245, 0.04);
+    color: #93abbd;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
+}
+
+.recovery-expiry svg {
+    width: 14px;
+    height: 14px;
+    color: #f0c27a;
+}
+body.cinema-login-page:not(:has(.cinema-login-nav)) .cinema-login-header {
+    min-height: 90px;
 }

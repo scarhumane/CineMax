@@ -40,6 +40,14 @@ if (loginError) {
         loginError.textContent =
             "Your session expired.\nPlease log in to continue.";
     }
+
+    // SUSPENDED OR DEACTIVATED ACCOUNT
+    const accountStatus = pageParams.get("account");
+
+    if (accountStatus === "suspended" || accountStatus === "deactivated") {
+        loginError.textContent =
+            `Your account has been ${accountStatus}.\nPlease contact CineMax support.`;
+    }
 }
 
 // NOTICE AFTER CHECKOUT
