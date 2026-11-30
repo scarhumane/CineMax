@@ -28,15 +28,16 @@ if (current_user_can_rate_movies()) {
     <div class="advanced-catalog-fields">
         <label>Title<input type="search" name="title" placeholder="Search catalog titles"></label>
         <label>Genre<select name="genre"><option value="">Any genre</option></select></label>
+        {{ultimate_search_controls}}
         <label>Year from<input type="number" name="year_from" min="1888" max="2100" placeholder="Any"></label>
         <label>Year to<input type="number" name="year_to" min="1888" max="2100" placeholder="Any"></label>
         <label>Minimum rating<select name="min_rating">
             <option value="0">Any rating</option>
-            <option value="5">5+</option>
-            <option value="6">6+</option>
-            <option value="7">7+</option>
-            <option value="8">8+</option>
-            <option value="9">9+</option>
+            <option value="1">1+</option>
+            <option value="2">2+</option>
+            <option value="3">3+</option>
+            <option value="4">4+</option>
+            <option value="5">5</option>
         </select></label>
         <label>Sort by<select name="sort">
             <option value="rating">Highest rated</option>
@@ -50,6 +51,17 @@ if (current_user_can_rate_movies()) {
 <p id="advanced-search-count" class="search-results-count" hidden></p>
 <div id="advanced-search-results" class="movie-grid" hidden></div>
 HTML;
+
+    if (current_user_plan_key() === "ultimate") {
+        $advancedSearchControls = str_replace(
+            "{{ultimate_search_controls}}",
+            '<label>Director<input type="search" name="director" placeholder="Any director"></label>'
+                . '<label>Cast member<input type="search" name="cast_member" placeholder="Any cast member"></label>',
+            $advancedSearchControls
+        );
+    } else {
+        $advancedSearchControls = str_replace("{{ultimate_search_controls}}", "", $advancedSearchControls);
+    }
 }
 
 render_page("movies.html", ["advanced_search_controls" => $advancedSearchControls]);

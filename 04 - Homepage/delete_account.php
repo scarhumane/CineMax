@@ -123,11 +123,18 @@ try {
     }
 
     $photo = (string) ($_SESSION["profile_photo"] ?? "");
-    delete_account_update_json($usersFile, static function (array $data) use ($usernameKey): array {
+    $removedBannerPath = "";
+    delete_account_update_json($usersFile, static function (array $data) use ($usernameKey, &$removedBannerPath): array {
         if (!is_array($data["users"] ?? null)) {
             throw new RuntimeException("The account data file is invalid.");
         }
         $before = count($data["users"]);
+        foreach ($data["users"] as $user) {
+            if (is_array($user) && strtolower((string) ($user["username"] ?? "")) === $usernameKey) {
+                $removedBannerPath = (string) ($user["profile_banner"] ?? "");
+                break;
+            }
+        }
         $data["users"] = array_values(array_filter(
             $data["users"],
             static fn($user): bool => !is_array($user)
@@ -141,6 +148,12 @@ try {
 
     if (str_starts_with($photo, "../03 - Data/profile_photos/")) {
         $filename = basename($photo);
+        if (preg_match('/^[a-f0-9]{32}\.(?:jpg|png|webp)$/', $filename)) {
+            @unlink($dataDirectory . DIRECTORY_SEPARATOR . "profile_photos" . DIRECTORY_SEPARATOR . $filename);
+        }
+    }
+    if (str_starts_with($removedBannerPath, "../03 - Data/profile_photos/")) {
+        $filename = basename($removedBannerPath);
         if (preg_match('/^[a-f0-9]{32}\.(?:jpg|png|webp)$/', $filename)) {
             @unlink($dataDirectory . DIRECTORY_SEPARATOR . "profile_photos" . DIRECTORY_SEPARATOR . $filename);
         }

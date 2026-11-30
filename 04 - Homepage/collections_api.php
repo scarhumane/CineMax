@@ -98,7 +98,7 @@ if ($action === "create") {
         "name" => $name,
         "movie_ids" => []
     ];
-} elseif (in_array($action, ["delete", "add_movie", "add_movies", "remove_movie"], true)) {
+} elseif (in_array($action, ["delete", "add_movie", "add_movies", "remove_movie", "update"], true)) {
     $collectionId = $input["collection_id"] ?? "";
     if (!is_string($collectionId) || !preg_match('/^[a-f0-9]{16}$/', $collectionId)) {
         $fail("Choose a valid collection.", 400);
@@ -115,7 +115,36 @@ if ($action === "create") {
         $fail("Collection not found.", 404);
     }
 
-    if ($action === "delete") {
+    if ($action === "update") {
+        $isUltimate = current_user_plan_key() === "ultimate";
+        $name = trim(is_string($input["name"] ?? null) ? $input["name"] : "");
+        $description = trim(is_string($input["description"] ?? null) ? $input["description"] : "");
+        $posterMovieId = trim(is_string($input["poster_movie_id"] ?? null) ? $input["poster_movie_id"] : "");
+        if ($name === "" || cinemax_utf8_length($name) > 40) {
+            $fail("Collection names must be from 1 to 40 characters.", 400);
+        }
+        if (!$isUltimate && ($description !== "" || $posterMovieId !== "")) {
+            $fail("Descriptions and poster customization are Ultimate features.", 403);
+        }
+        if (cinemax_utf8_length($description) > 240) {
+            $fail("Collection descriptions can be up to 240 characters.", 400);
+        }
+        $movieIds = is_array($collections[$collectionIndex]["movie_ids"] ?? null)
+            ? array_map("strval", $collections[$collectionIndex]["movie_ids"])
+            : [];
+        if ($isUltimate && $posterMovieId !== "" && !in_array($posterMovieId, $movieIds, true)) {
+            $fail("Choose a poster from a movie in this collection.", 400);
+        }
+        $collections[$collectionIndex]["name"] = $name;
+        if ($isUltimate) {
+            $collections[$collectionIndex]["description"] = $description;
+            if ($posterMovieId === "") {
+                unset($collections[$collectionIndex]["poster_movie_id"]);
+            } else {
+                $collections[$collectionIndex]["poster_movie_id"] = $posterMovieId;
+            }
+        }
+    } elseif ($action === "delete") {
         array_splice($collections, $collectionIndex, 1);
     } elseif ($action === "add_movies") {
         $movieIdsToAdd = $input["movie_ids"] ?? null;
@@ -147,6 +176,9 @@ if ($action === "create") {
             $movieIds[] = $movieId;
         } elseif ($action === "remove_movie") {
             $movieIds = array_values(array_filter($movieIds, static fn($id) => $id !== $movieId));
+            if ((string) ($collections[$collectionIndex]["poster_movie_id"] ?? "") === $movieId) {
+                unset($collections[$collectionIndex]["poster_movie_id"]);
+            }
         }
         $collections[$collectionIndex]["movie_ids"] = $movieIds;
     }

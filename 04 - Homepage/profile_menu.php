@@ -69,6 +69,8 @@ function render_profile_menu(): string
                         <span>Admin account</span>
                     <?php elseif ($planKey === "plus"): ?>
                         <span class="profile-plus-badge">PLUS MEMBER</span>
+                    <?php elseif ($planKey === "ultimate"): ?>
+                        <span class="profile-ultimate-badge">ULTIMATE MEMBER</span>
                     <?php else: ?>
                         <span><?= e($plan) ?></span>
                     <?php endif; ?>

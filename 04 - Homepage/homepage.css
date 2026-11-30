@@ -2164,7 +2164,9 @@ main {
 }
 
 .personal-collection-card {
+    position: relative;
     min-width: 0;
+    overflow: hidden;
     padding: 18px;
     border: 1px solid var(--line);
     border-radius: 9px;
@@ -2196,6 +2198,72 @@ main {
 
 .personal-collection-card.collection-expanded {
     border-color: var(--line-hover);
+}
+
+.personal-collection-cover {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    opacity: 0.16;
+    pointer-events: none;
+}
+
+.personal-collection-card::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(110deg, rgba(3, 9, 17, 0.5), rgba(3, 9, 17, 0.68));
+    content: "";
+    pointer-events: none;
+}
+
+.personal-collection-card > :not(.personal-collection-cover) {
+    position: relative;
+    z-index: 2;
+}
+
+.personal-collection-description {
+    max-width: 58ch;
+    line-height: 1.5;
+}
+
+.collection-details-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 12px;
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: rgba(3, 9, 16, 0.44);
+    cursor: auto;
+}
+
+.collection-details-form label {
+    display: grid;
+    gap: 6px;
+    color: var(--mist);
+    font-size: 12px;
+}
+
+.collection-details-form input,
+.collection-details-form textarea,
+.collection-details-form select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: rgba(5, 12, 21, 0.92);
+    color: var(--frost);
+    font: inherit;
+}
+
+.collection-details-form button {
+    justify-self: start;
 }
 
 .personal-collection-heading {
@@ -2232,6 +2300,7 @@ main {
 }
 
 .collection-add-toggle,
+.collection-edit-toggle,
 .collection-picker-submit,
 .collection-remove-toggle,
 .collection-picker-remove-submit {
@@ -2247,6 +2316,7 @@ main {
 }
 
 .collection-add-toggle:hover,
+.collection-edit-toggle:hover,
 .collection-picker-submit:hover,
 .collection-remove-toggle:hover {
     background: rgba(92, 195, 220, 0.2);
@@ -2256,6 +2326,13 @@ main {
     border-color: rgba(185, 117, 117, 0.35);
     background: rgba(185, 117, 117, 0.08);
     color: #e7a0a0;
+}
+
+.collection-edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
 }
 
 .collection-picker {
@@ -2398,13 +2475,28 @@ main {
 }
 
 .account-profile-card {
+    position: relative;
     display: flex;
     align-items: center;
+    overflow: hidden;
     gap: 24px;
     padding: 28px;
     border: 1px solid var(--line);
     border-radius: 12px;
-    background: rgba(7, 16, 29, 0.8);
+    background: linear-gradient(90deg, rgba(7, 16, 29, 0.94), rgba(7, 16, 29, 0.72));
+}
+
+.account-profile-banner {
+    position: absolute;
+    inset: 0;
+    background-position: center 38%;
+    background-size: cover;
+    opacity: 0.48;
+}
+
+.account-profile-card > :not(.account-profile-banner) {
+    position: relative;
+    z-index: 1;
 }
 
 .account-profile-avatar {
@@ -2539,9 +2631,11 @@ main {
 }
 
 .account-collection-card {
+    position: relative;
     flex: 1 1 320px;
     min-width: min(100%, 280px);
     max-width: 520px;
+    overflow: hidden;
 }
 
 .account-collection-card h3 {
@@ -2550,6 +2644,32 @@ main {
     font-family: var(--display);
     font-size: 22px;
     font-weight: 500;
+}
+
+.account-collection-cover {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    opacity: 0.16;
+    pointer-events: none;
+}
+
+.account-collection-card::after {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(110deg, rgba(3, 9, 17, 0.5), rgba(3, 9, 17, 0.68));
+    content: "";
+    pointer-events: none;
+}
+
+.account-collection-card > :not(.account-collection-cover) {
+    position: relative;
+    z-index: 2;
 }
 
 .account-collection-card p {
@@ -3928,6 +4048,22 @@ main {
     letter-spacing: 1.2px;
 }
 
+.profile-dropdown-header .profile-ultimate-badge {
+    align-self: flex-start;
+    display: inline-flex;
+    width: max-content;
+    max-width: 100%;
+    padding: 3px 7px;
+    border: 1px solid rgba(92, 195, 220, 0.5);
+    border-radius: 999px;
+    background: rgba(92, 195, 220, 0.14);
+    color: #8be2f2;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    white-space: nowrap;
+}
+
 .profile-dropdown-divider {
     height: 1px;
     background: rgba(147, 171, 189, 0.15);
@@ -4002,6 +4138,39 @@ main {
     gap: 22px;
     padding-bottom: 26px;
     border-bottom: 1px solid var(--line);
+}
+
+.profile-settings-banner-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.profile-settings-banner-preview {
+    flex: 0 0 220px;
+    width: 220px;
+    aspect-ratio: 16 / 7;
+    border: 1px solid var(--line-hover);
+    border-radius: 8px;
+    background-color: rgba(92, 195, 220, 0.08);
+    background-position: center;
+    background-size: cover;
+}
+
+.profile-settings-banner-row h2 {
+    margin: 0;
+    color: var(--frost);
+    font-family: var(--display);
+    font-size: 27px;
+    font-weight: 500;
+}
+
+.profile-settings-banner-row p {
+    margin: 6px 0 12px;
+    color: var(--mist);
+    font-size: 13px;
 }
 
 .profile-settings-avatar {
@@ -4214,6 +4383,16 @@ main {
         flex-direction: column;
     }
 
+    .profile-settings-banner-row {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .profile-settings-banner-preview {
+        flex-basis: auto;
+        width: min(100%, 320px);
+    }
+
     .profile-settings-avatar {
         flex-basis: 104px;
         width: 104px;
@@ -4417,7 +4596,9 @@ main {
 .reviewer-profile-backdrop { position: absolute; inset: 0; background: rgba(3, 7, 14, .84); backdrop-filter: blur(8px); }
 .reviewer-profile-card { position: relative; width: min(1120px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; padding: 36px; border: 1px solid rgba(92, 195, 220, .3); border-radius: 12px; background: linear-gradient(145deg, rgba(12, 27, 43, .98), rgba(4, 10, 19, .99)); box-shadow: 0 24px 70px rgba(0, 0, 0, .6); text-align: left; }
 .reviewer-profile-close { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; color: var(--mist); font-size: 22px; line-height: 1; }
-.reviewer-account-header { display: flex; align-items: center; gap: 30px; min-height: 230px; padding: 22px 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(5, 12, 22, .55); }
+.reviewer-account-header { position: relative; display: flex; align-items: center; gap: 30px; min-height: 230px; overflow: hidden; padding: 22px 18px; border: 1px solid var(--line); border-radius: 12px; background: rgba(5, 12, 22, .55); }
+.reviewer-profile-banner { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .28; }
+.reviewer-account-header > :not(.reviewer-profile-banner) { position: relative; z-index: 1; }
 .reviewer-profile-avatar { display: grid; place-items: center; flex: 0 0 140px; width: 140px; height: 140px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: rgba(92, 195, 220, .08); color: var(--frost); font-family: var(--display); font-size: 42px; }
 .reviewer-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .reviewer-account-identity { min-width: 0; }
@@ -4428,9 +4609,13 @@ main {
 .reviewer-account-section .account-genre-list { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 .reviewer-account-section .account-muted { margin: 0; }
 .reviewer-public-collections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 14px; }
-.reviewer-public-collection { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: rgba(7, 16, 29, .68); }
+.reviewer-public-collection { position: relative; min-width: 0; overflow: hidden; padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: rgba(7, 16, 29, .68); }
+.reviewer-public-collection > :not(.reviewer-public-collection-cover) { position: relative; z-index: 2; }
 .reviewer-public-collection-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .reviewer-public-collection-heading h4 { margin: 0; color: var(--frost); font-family: var(--display); font-size: 24px; font-weight: 500; }
+.reviewer-public-collection-heading p { margin: 5px 0 0; color: var(--mist); font-size: 12px; }
+.reviewer-public-collection-cover { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; opacity: .16; pointer-events: none; }
+.reviewer-public-collection::after { position: absolute; z-index: 1; inset: 0; background: linear-gradient(110deg, rgba(3, 9, 17, .5), rgba(3, 9, 17, .68)); content: ""; pointer-events: none; }
 .reviewer-public-collection-heading > span { color: var(--mist); font-size: 12px; }
 .reviewer-public-collection-posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
 .reviewer-public-collection-movie { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, .04); }

@@ -22,6 +22,18 @@ $planKey = current_user_plan_key();
 $favoriteGenres = $_SESSION["favorite_genres"] ?? [];
 $favoriteGenres = is_array($favoriteGenres) ? array_values(array_filter($favoriteGenres, "is_string")) : [];
 $mostWatchedGenres = current_user_top_genres();
+$banner = "";
+$usersPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . "03 - Data" . DIRECTORY_SEPARATOR . "users.json";
+$usersData = is_readable($usersPath) ? json_decode((string) file_get_contents($usersPath), true) : null;
+foreach (is_array($usersData["users"] ?? null) ? $usersData["users"] : [] as $userRecord) {
+    if (is_array($userRecord) && strtolower((string) ($userRecord["username"] ?? "")) === $username) {
+        $candidateBanner = (string) ($userRecord["profile_banner"] ?? "");
+        if (preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $candidateBanner)) {
+            $banner = $candidateBanner;
+        }
+        break;
+    }
+}
 $collections = [];
 $collectionsPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . "03 - Data" . DIRECTORY_SEPARATOR . "collections.json";
 $catalogMovies = [];
@@ -61,6 +73,10 @@ $collectionMarkup = $collections
                 $moviesById[(string) $movie["id"]] = $movie;
             }
         }
+        $coverMovie = $moviesById[(string) ($collection["poster_movie_id"] ?? "")] ?? null;
+        $coverMarkup = is_array($coverMovie) && !empty($coverMovie["poster"])
+            ? '<img class="account-collection-cover" src="' . e((string) $coverMovie["poster"]) . '" alt="' . e($name) . ' poster" loading="lazy">'
+            : '';
         $posters = "";
         $visiblePosterCount = 0;
         $remainingPosterCount = 0;
@@ -90,12 +106,12 @@ $collectionMarkup = $collections
         if ($posters === "") {
             $posters = '<p class="account-muted">No catalog posters to show yet.</p>';
         }
-        return '<article class="account-collection-card"><div class="account-collection-heading"><div><h3>' . e($name) . '</h3><p>' . $count . ' ' . ($count === 1 ? 'movie' : 'movies') . '</p></div></div><div class="account-collection-posters">' . $posters . '</div></article>';
+        return '<article class="account-collection-card">' . $coverMarkup . '<div class="account-collection-heading"><div><h3>' . e($name) . '</h3><p>' . $count . ' ' . ($count === 1 ? 'movie' : 'movies') . '</p>' . (!empty($collection["description"]) ? '<p>' . e((string) $collection["description"]) . '</p>' : '') . '</div></div><div class="account-collection-posters">' . $posters . '</div></article>';
     }, $collections))
     : '<p class="account-muted">You haven’t created any personal collections yet.</p>';
 
 $content = '<main class="account-page">'
-    . '<section class="account-profile-card"><div class="account-profile-avatar">' . $avatar . '</div>'
+    . '<section class="account-profile-card">' . ($banner !== "" ? '<div class="account-profile-banner" style="background-image:url(&quot;' . e($banner) . '&quot;)"></div>' : '') . '<div class="account-profile-avatar">' . $avatar . '</div>'
     . '<div class="account-profile-info"><p class="account-eyebrow">YOUR ACCOUNT</p><h1>' . e($displayName) . '</h1>'
     . '<p class="account-plan-label">' . e($plan) . '</p>'
     . '<a class="account-edit-link" href="profile_settings.php">Edit profile settings</a></div></section>'
@@ -105,7 +121,7 @@ $content = '<main class="account-page">'
     . '<section class="account-section"><div class="section-header"><h2>Most Watched Genres</h2></div><div class="account-genre-list">' . $mostWatchedGenreMarkup . '</div></section>'
     . '<section class="account-section"><div class="section-header"><div><h2>My Collections</h2><p>Your personal movie collections.</p></div><a class="account-edit-link" href="watchlist.php#my-collections">Manage collections</a></div>'
     . '<div class="account-collections-list">' . $collectionMarkup . '</div></section>'
-    . '<section class="account-section account-danger-zone" id="delete-account"><div><h2>Delete Account</h2><p>This permanently deletes your account, profile photo, reviews, ratings, watchlist, and personal collections.</p></div>'
+    . '<section class="account-section account-danger-zone" id="delete-account"><div><h2>Delete Account</h2><p>This permanently deletes your account, profile photo and banner, reviews, ratings, watchlist, and personal collections.</p></div>'
     . '<form method="post" action="delete_account.php" class="account-delete-form" onsubmit="return confirm(\'Delete your CineMax account permanently? This cannot be undone.\');">'
     . '<input type="hidden" name="csrf_token" value="' . e(admin_csrf_token()) . '">'
     . '<label><input type="checkbox" name="confirm_delete" value="1" required> I understand this action cannot be undone.</label>'

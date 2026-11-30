@@ -248,6 +248,21 @@ function renderForYouRecommendations() {
     const savedIds = new Set(savedMovies.map(movie => String(movie.id)));
     const watchlistGenres = new Set(savedMovies.flatMap(movie => movie.genres || [])
         .map(genre => String(genre).trim().toLowerCase()));
+    const personalRatings = accountPlan === "ultimate"
+        ? (ultimateRecommendationRatings || getPersonalRatings())
+        : {};
+    const ratingGenreWeights = new Map();
+    Object.entries(personalRatings).forEach(([movieId, rawRating]) => {
+        const rating = Number(rawRating);
+        const ratedMovie = movieIndex.get(String(movieId))
+            || localCatalogMovies.find(movie => String(movie.id) === String(movieId));
+        if (!ratedMovie || !Number.isFinite(rating)) return;
+        const weight = rating >= 4 ? (rating - 3) * 2 : rating <= 2 ? -(3 - rating) * 2 : 0;
+        (ratedMovie.genres || []).forEach(genre => {
+            const key = String(genre).trim().toLowerCase();
+            if (key && weight) ratingGenreWeights.set(key, (ratingGenreWeights.get(key) || 0) + weight);
+        });
+    });
     let trailerWatchedIds = new Set();
     try {
         const trailerHistory = readContinueHistory();
@@ -258,7 +273,7 @@ function renderForYouRecommendations() {
         trailerWatchedIds = new Set();
     }
 
-    if (!preferenceWeights.size && !watchlistGenres.size) {
+    if (!preferenceWeights.size && !watchlistGenres.size && !ratingGenreWeights.size) {
         section.hidden = true;
         return;
     }
@@ -269,7 +284,10 @@ function renderForYouRecommendations() {
             const genres = (movie.genres || []).map(genre => String(genre).trim().toLowerCase());
             const preferenceScore = genres.reduce((score, genre) => score + (preferenceWeights.get(genre) || 0), 0);
             const watchlistScore = genres.filter(genre => watchlistGenres.has(genre)).length;
-            return { movie, score: preferenceScore + watchlistScore };
+            const ratingScore = accountPlan === "ultimate"
+                ? genres.reduce((score, genre) => score + (ratingGenreWeights.get(genre) || 0), 0)
+                : 0;
+            return { movie, score: preferenceScore + watchlistScore + ratingScore };
         })
         .filter(item => item.score > 0)
         .sort((first, second) => second.score - first.score || Number(second.movie.rating) - Number(first.movie.rating))
@@ -297,6 +315,8 @@ function setupAdvancedCatalogSearch() {
     const filterMovies = () => {
         const title = String(form.elements.title.value || "").trim().toLowerCase();
         const genre = String(form.elements.genre.value || "").toLowerCase();
+        const director = String(form.elements.director?.value || "").trim().toLowerCase();
+        const castMember = String(form.elements.cast_member?.value || "").trim().toLowerCase();
         const yearFrom = Number(form.elements.year_from.value || 0);
         const yearTo = Number(form.elements.year_to.value || 0);
         const minRating = Number(form.elements.min_rating.value || 0);
@@ -306,6 +326,11 @@ function setupAdvancedCatalogSearch() {
             const year = parseInt(String(movie.year || ""), 10) || 0;
             return (!title || String(movie.title).toLowerCase().includes(title))
                 && (!genre || (movie.genres || []).some(item => String(item).toLowerCase() === genre))
+                && (!director || String(movie.director || "").toLowerCase().includes(director))
+                && (!castMember || (movie.cast || []).some(person => {
+                    const name = typeof person === "string" ? person : person?.name || "";
+                    return String(name).toLowerCase().includes(castMember);
+                }))
                 && (!yearFrom || year >= yearFrom)
                 && (!yearTo || year <= yearTo)
                 && Number(movie.rating || 0) >= minRating;
@@ -831,6 +856,7 @@ const accountProfile = document.querySelector(".profile-menu");
 const ratingUsername = accountProfile?.dataset.profileUsername || "";
 const accountPlan = accountProfile?.dataset.accountPlan || "";
 const canRateMovies = ["plus", "ultimate"].includes(accountPlan);
+let ultimateRecommendationRatings = null;
 const PERSONAL_RATING_KEY = `${LEGACY_PERSONAL_RATING_KEY}:${ratingUsername.toLowerCase()}`;
 const ratingCsrfToken = document.querySelector(".profile-menu")?.dataset.csrfToken || "";
 
@@ -1341,7 +1367,7 @@ async function openReviewerProfile(profileId) {
         if (!response.ok || !data.success || !data.profile) {
             throw new Error(data.error || "Unable to load this account profile.");
         }
-        const { name, photo, plan, favorite_genres: favoriteGenres = [], most_watched_genres: mostWatchedGenres = [], collections = [] } = data.profile;
+        const { name, photo, banner, plan, favorite_genres: favoriteGenres = [], most_watched_genres: mostWatchedGenres = [], collections = [] } = data.profile;
         const avatar = photo
             ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(name)} profile photo">`
             : `<span>${escapeHTML(String(name || "U").trim().charAt(0).toUpperCase())}</span>`;
@@ -1354,7 +1380,8 @@ async function openReviewerProfile(profileId) {
             const visibleMovies = movies.slice(0, movies.length > 6 ? 5 : 6);
             const remaining = movies.length - visibleMovies.length;
             return `<article class="reviewer-public-collection">
-                <div class="reviewer-public-collection-heading"><h4>${escapeHTML(collection.name || "Collection")}</h4><span>${movies.length} ${movies.length === 1 ? "movie" : "movies"}</span></div>
+                ${collection.poster ? `<img class="reviewer-public-collection-cover" src="${escapeHTML(collection.poster)}" alt="${escapeHTML(collection.name || "Collection")} poster" loading="lazy">` : ""}
+                <div class="reviewer-public-collection-heading"><div><h4>${escapeHTML(collection.name || "Collection")}</h4>${collection.description ? `<p>${escapeHTML(collection.description)}</p>` : ""}</div><span>${movies.length} ${movies.length === 1 ? "movie" : "movies"}</span></div>
                 <div class="reviewer-public-collection-posters">${visibleMovies.map(movie => `<div class="reviewer-public-collection-movie">${movie.poster ? `<img src="${escapeHTML(movie.poster)}" alt="${escapeHTML(movie.title)} poster" loading="lazy">` : `<div class="reviewer-public-collection-placeholder"></div>`}<span>${escapeHTML(movie.title || "Untitled")}</span></div>`).join("")}${remaining ? `<div class="reviewer-public-collection-more">+${remaining} more</div>` : ""}</div>
             </article>`;
         }).join("") : "";
@@ -1362,6 +1389,7 @@ async function openReviewerProfile(profileId) {
             <section class="reviewer-profile-card">
                 <button type="button" class="reviewer-profile-close" data-reviewer-profile-close aria-label="Close profile">&times;</button>
                 <div class="reviewer-account-header">
+                    ${banner ? `<img class="reviewer-profile-banner" src="${escapeHTML(banner)}" alt="">` : ""}
                     <div class="reviewer-profile-avatar">${avatar}</div>
                     <div class="reviewer-account-identity">
                         <p class="account-eyebrow">CINEMAX MEMBER</p>
@@ -3598,3 +3626,9 @@ refreshIcons();
 
 
 loadAdminMovies();
+if (accountPlan === "ultimate" && $("for-you-section")) {
+    syncPersonalRatings().then(ratings => {
+        ultimateRecommendationRatings = ratings;
+        renderForYouRecommendations();
+    });
+}

@@ -8,6 +8,7 @@ let personalCollections = [];
 let collectionLimit = null;
 let collectionMovies = [];
 const expandedCollectionIds = new Set();
+const editingCollectionIds = new Set();
 
 function escapeCollectionText(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -61,7 +62,9 @@ function renderPersonalCollections() {
     collectionList.innerHTML = personalCollections.map(collection => {
         const ids = Array.isArray(collection.movie_ids) ? collection.movie_ids.map(String) : [];
         const movies = ids.map(id => collectionMovies.find(movie => String(movie.id) === id)).filter(Boolean);
+        const posterMovie = movies.find(movie => String(movie.id) === String(collection.poster_movie_id || ""));
         const isExpanded = expandedCollectionIds.has(String(collection.id));
+        const isEditing = editingCollectionIds.has(String(collection.id));
         const pickerOpen = expandedCollectionIds.has(`picker:${collection.id}`);
         const removePickerOpen = expandedCollectionIds.has(`remove-picker:${collection.id}`);
         const visibleMovies = isExpanded ? movies : movies.slice(0, movies.length > 6 ? 5 : 6);
@@ -73,20 +76,37 @@ function renderPersonalCollections() {
         const removeOptions = movies
             .map(movie => `<label class="collection-picker-option" data-movie-search="${escapeCollectionText(movie.title.toLowerCase())}"><input type="checkbox" name="movie_ids[]" value="${escapeCollectionText(movie.id)}"><span>${escapeCollectionText(movie.title)}</span></label>`)
             .join("");
+        const editDetails = isEditing
+            ? `<form class="collection-details-form" data-update-collection="${escapeCollectionText(collection.id)}">
+                <label>Title<input name="name" maxlength="40" value="${escapeCollectionText(collection.name)}" required></label>
+                ${collectionPlan === "ultimate" ? `<label>Description<textarea name="description" maxlength="240" rows="2" placeholder="Add a short description">${escapeCollectionText(collection.description || "")}</textarea></label>
+                <label>Collection poster<select name="poster_movie_id">
+                    <option value="">Use default poster</option>
+                    ${movies.map(movie => `<option value="${escapeCollectionText(movie.id)}"${String(movie.id) === String(collection.poster_movie_id || "") ? " selected" : ""}>${escapeCollectionText(movie.title)}</option>`).join("")}
+                </select></label>` : ""}
+                <div class="collection-edit-actions">
+                    ${collectionMovies.some(movie => !ids.includes(String(movie.id))) ? `<button type="button" class="collection-add-toggle" data-open-collection-picker="${escapeCollectionText(collection.id)}">${pickerOpen ? "Close add movies" : "Add movies"}</button>` : ""}
+                    ${movies.length ? `<button type="button" class="collection-remove-toggle" data-open-remove-picker="${escapeCollectionText(collection.id)}">${removePickerOpen ? "Close remove movies" : "Remove movies"}</button>` : ""}
+                </div>
+                <button type="submit" class="collection-picker-submit">Save changes</button>
+            </form>`
+            : "";
 
         return `
             <article class="personal-collection-card${isExpanded ? " collection-expanded" : ""}" data-collection-id="${escapeCollectionText(collection.id)}" title="Click to ${isExpanded ? "collapse" : "view"} this collection">
+                ${posterMovie?.poster ? `<img class="personal-collection-cover" src="${escapeCollectionText(posterMovie.poster)}" alt="${escapeCollectionText(collection.name)} collection poster" loading="lazy">` : ""}
                 <div class="personal-collection-heading">
                     <div>
                         <h3>${escapeCollectionText(collection.name)}</h3>
                         <p>${ids.length} ${ids.length === 1 ? "movie" : "movies"}</p>
+                        ${collection.description ? `<p class="personal-collection-description">${escapeCollectionText(collection.description)}</p>` : ""}
                     </div>
                     <div class="collection-heading-actions">
-                        ${collectionMovies.some(movie => !ids.includes(String(movie.id))) ? `<button type="button" class="collection-add-toggle" data-open-collection-picker="${escapeCollectionText(collection.id)}">${pickerOpen ? "Cancel" : "Add movie"}</button>` : ""}
-                        ${movies.length ? `<button type="button" class="collection-remove-toggle" data-open-remove-picker="${escapeCollectionText(collection.id)}">${removePickerOpen ? "Cancel" : "Remove movies"}</button>` : ""}
+                        <button type="button" class="collection-edit-toggle" data-toggle-collection-edit="${escapeCollectionText(collection.id)}">${isEditing ? "Done" : "Edit"}</button>
                         <button type="button" class="collection-delete-button" data-delete-collection="${escapeCollectionText(collection.id)}">Delete</button>
                     </div>
                 </div>
+                ${editDetails}
                 ${pickerOpen ? `<form class="collection-picker" data-add-to-collection="${escapeCollectionText(collection.id)}">
                     <input class="collection-picker-search" type="search" placeholder="Search catalog movies..." aria-label="Search movies to add" autocomplete="off">
                     <div class="collection-picker-options">${options || '<p class="modal-muted">All catalog movies are already in this collection.</p>'}</div>
@@ -130,8 +150,28 @@ collectionCreateForm?.addEventListener("submit", async event => {
 });
 
 collectionList?.addEventListener("submit", async event => {
+    const editForm = event.target.closest("[data-update-collection]");
     const form = event.target.closest("[data-add-to-collection]");
     const removeForm = event.target.closest("[data-remove-from-collection]");
+    if (editForm) {
+        event.preventDefault();
+        const button = editForm.querySelector('[type="submit"]');
+        if (button) button.disabled = true;
+        try {
+            await requestCollections("update", {
+                collection_id: editForm.dataset.updateCollection,
+                name: editForm.elements.name.value.trim(),
+                description: editForm.elements.description?.value.trim() || "",
+                poster_movie_id: editForm.elements.poster_movie_id?.value || ""
+            });
+            setCollectionStatus("Collection details saved.");
+        } catch (error) {
+            setCollectionStatus(error.message, true);
+        } finally {
+            if (button?.isConnected) button.disabled = false;
+        }
+        return;
+    }
     if (!form && !removeForm) return;
     event.preventDefault();
     const activeForm = form || removeForm;
@@ -164,8 +204,19 @@ collectionList?.addEventListener("click", async event => {
     const collectionCard = event.target.closest(".personal-collection-card");
     const removeMovieButton = event.target.closest("[data-remove-collection-movie]");
     const deleteCollectionButton = event.target.closest("[data-delete-collection]");
+    const editCollectionButton = event.target.closest("[data-toggle-collection-edit]");
     const addPickerButton = event.target.closest("[data-open-collection-picker]");
     const removePickerButton = event.target.closest("[data-open-remove-picker]");
+    if (editCollectionButton) {
+        const collectionId = editCollectionButton.dataset.toggleCollectionEdit;
+        if (editingCollectionIds.has(collectionId)) editingCollectionIds.delete(collectionId);
+        else {
+            editingCollectionIds.add(collectionId);
+            expandedCollectionIds.add(collectionId);
+        }
+        renderPersonalCollections();
+        return;
+    }
     if (addPickerButton) {
         const pickerKey = `picker:${addPickerButton.dataset.openCollectionPicker}`;
         if (expandedCollectionIds.has(pickerKey)) expandedCollectionIds.delete(pickerKey);
@@ -182,6 +233,7 @@ collectionList?.addEventListener("click", async event => {
     }
     if (collectionCard && !event.target.closest("button, form, select, input, a")) {
         const collectionId = collectionCard.dataset.collectionId;
+        if (editingCollectionIds.has(collectionId)) return;
         if (expandedCollectionIds.has(collectionId)) expandedCollectionIds.delete(collectionId);
         else expandedCollectionIds.add(collectionId);
         renderPersonalCollections();

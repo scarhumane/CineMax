@@ -23,6 +23,7 @@ const PROFILE_GENRES = [
 $usersFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . "03 - Data" . DIRECTORY_SEPARATOR . "users.json";
 $username = (string) ($_SESSION["username"] ?? "");
 $canCustomize = current_user_can_rate_movies();
+$canCustomizeBanner = current_user_plan_key() === "ultimate";
 
 function profile_settings_redirect(string $type, string $message): never
 {
@@ -144,9 +145,21 @@ if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST") {
     }
 
     $newPhotoPath = "";
+    $removeBanner = ($_POST["remove_banner"] ?? "") === "1";
+    if (!$canCustomizeBanner && ($removeBanner || (($_FILES["profile_banner"]["error"] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE))) {
+        profile_settings_redirect("error", "Custom profile banners are an Ultimate feature.");
+    }
+    if ($removeBanner && (($_FILES["profile_banner"]["error"] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE)) {
+        profile_settings_redirect("error", "Choose either a new banner or the default profile background.");
+    }
+    $newBannerPath = "";
     try {
         $newPhotoPath = profile_settings_store_photo($_FILES["profile_photo"] ?? []);
+        if ($canCustomizeBanner) {
+            $newBannerPath = profile_settings_store_photo($_FILES["profile_banner"] ?? []);
+        }
     } catch (RuntimeException $error) {
+        profile_settings_delete_photo_file($newPhotoPath);
         profile_settings_redirect("error", $error->getMessage());
     }
 
@@ -154,8 +167,9 @@ if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST") {
     if ($handle === false || !flock($handle, LOCK_EX)) {
         if (is_resource($handle)) fclose($handle);
         if ($newPhotoPath !== "") {
-            @unlink(dirname(__DIR__) . DIRECTORY_SEPARATOR . "03 - Data" . DIRECTORY_SEPARATOR . "profile_photos" . DIRECTORY_SEPARATOR . basename($newPhotoPath));
+            profile_settings_delete_photo_file($newPhotoPath);
         }
+        profile_settings_delete_photo_file($newBannerPath);
         profile_settings_redirect("error", "Unable to update your account right now.");
     }
 
@@ -165,6 +179,7 @@ if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST") {
         flock($handle, LOCK_UN);
         fclose($handle);
         profile_settings_delete_photo_file($newPhotoPath);
+        profile_settings_delete_photo_file($newBannerPath);
         profile_settings_redirect("error", "The account data file is invalid.");
     }
 
@@ -183,16 +198,23 @@ if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST") {
         flock($handle, LOCK_UN);
         fclose($handle);
         profile_settings_delete_photo_file($newPhotoPath);
+        profile_settings_delete_photo_file($newBannerPath);
         profile_settings_redirect("error", "Your account could not be found.");
     }
 
     $oldPhotoPath = (string) ($data["users"][$userIndex]["profile_photo"] ?? "");
+    $oldBannerPath = (string) ($data["users"][$userIndex]["profile_banner"] ?? "");
     $data["users"][$userIndex]["display_name"] = $displayName;
     $data["users"][$userIndex]["favorite_genres"] = $favoriteGenres;
     if ($newPhotoPath !== "") {
         $data["users"][$userIndex]["profile_photo"] = $newPhotoPath;
     } elseif ($removePhoto) {
         unset($data["users"][$userIndex]["profile_photo"]);
+    }
+    if ($newBannerPath !== "") {
+        $data["users"][$userIndex]["profile_banner"] = $newBannerPath;
+    } elseif ($removeBanner) {
+        unset($data["users"][$userIndex]["profile_banner"]);
     }
 
     $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
@@ -201,8 +223,9 @@ if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST") {
         flock($handle, LOCK_UN);
         fclose($handle);
         if ($newPhotoPath !== "") {
-            @unlink(dirname(__DIR__) . DIRECTORY_SEPARATOR . "03 - Data" . DIRECTORY_SEPARATOR . "profile_photos" . DIRECTORY_SEPARATOR . basename($newPhotoPath));
+            profile_settings_delete_photo_file($newPhotoPath);
         }
+        profile_settings_delete_photo_file($newBannerPath);
         profile_settings_redirect("error", "Unable to save your profile changes.");
     }
     flock($handle, LOCK_UN);
@@ -215,12 +238,19 @@ if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST") {
     if (($newPhotoPath !== "" || $removePhoto) && $oldPhotoPath !== $newPhotoPath) {
         profile_settings_delete_photo_file($oldPhotoPath);
     }
+    if (($newBannerPath !== "" || $removeBanner) && $oldBannerPath !== $newBannerPath) {
+        profile_settings_delete_photo_file($oldBannerPath);
+    }
 
     profile_settings_redirect("success", "Profile settings saved.");
 }
 
 $user = profile_settings_read_user($usersFile, $username) ?? [];
 $photoPath = $canCustomize ? (string) ($user["profile_photo"] ?? "") : "";
+$bannerPath = $canCustomizeBanner ? (string) ($user["profile_banner"] ?? "") : "";
+if (!preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $bannerPath)) {
+    $bannerPath = "";
+}
 $displayName = $canCustomize ? (string) ($user["display_name"] ?? $username) : $username;
 $favoriteGenres = $canCustomize && is_array($user["favorite_genres"] ?? null)
     ? $user["favorite_genres"]
@@ -250,6 +280,9 @@ $flashMarkup = is_array($flash)
 $avatarMarkup = $photoPath !== ""
     ? '<img src="' . e($photoPath) . '" alt="Current profile photo">'
     : '<span>' . e(first_letter($displayName)) . '</span>';
+$bannerMarkup = $canCustomizeBanner
+    ? '<section class="profile-settings-banner-row"><div class="profile-settings-banner-preview" id="profile-banner-preview"' . ($bannerPath !== '' ? ' style="background-image:url(&quot;' . e($bannerPath) . '&quot;)"' : '') . '></div><div><h2>Profile banner</h2><p>Choose a background image for your public profile. JPG, PNG, or WebP up to 2 MB.</p><label class="profile-photo-upload">Choose banner<input type="file" name="profile_banner" id="profile-banner-input" accept="image/jpeg,image/png,image/webp"></label><label class="profile-photo-remove"><input type="checkbox" name="remove_banner" value="1">Use the default background</label></div></section>'
+    : '';
 $disabled = $canCustomize ? "" : " disabled";
 $settingsNotice = $canCustomize
     ? ""
@@ -258,6 +291,7 @@ $settingsNotice = $canCustomize
 render_page("profile_settings.html", [
     "profile_settings_csrf" => e(admin_csrf_token()),
     "profile_settings_photo" => $avatarMarkup,
+    "profile_settings_banner" => $bannerMarkup,
     "profile_settings_name" => e($displayName),
     "profile_settings_genres" => $favoriteGenreSection,
     "profile_settings_top_genres" => $topGenreSection,

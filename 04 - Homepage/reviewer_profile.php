@@ -43,6 +43,10 @@ foreach ($data["users"] as $user) {
     if (!preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $photo)) {
         $photo = "";
     }
+    $banner = (string) ($user["profile_banner"] ?? "");
+    if (!preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $banner)) {
+        $banner = "";
+    }
     $favoriteGenres = is_array($user["favorite_genres"] ?? null)
         ? array_values(array_filter($user["favorite_genres"], "is_string"))
         : [];
@@ -94,6 +98,8 @@ foreach ($data["users"] as $user) {
         }
         $collections[] = [
             "name" => trim((string) ($collection["name"] ?? "Untitled collection")),
+            "description" => trim((string) ($collection["description"] ?? "")),
+            "poster" => (string) ($moviesById[(string) ($collection["poster_movie_id"] ?? "")]["poster"] ?? ""),
             "movies" => $movies,
         ];
     }
@@ -103,6 +109,7 @@ foreach ($data["users"] as $user) {
         "profile" => [
             "name" => trim((string) ($user["display_name"] ?? "")) ?: (string) ($user["username"] ?? "CineMax member"),
             "photo" => $photo,
+            "banner" => $banner,
             "plan" => $plan,
             "favorite_genres" => $favoriteGenres,
             "most_watched_genres" => $mostWatchedGenres,
