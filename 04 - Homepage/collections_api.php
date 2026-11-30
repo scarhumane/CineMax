@@ -1,0 +1,170 @@
+<?php
+
+require_once __DIR__ . "/functions.php";
+
+start_session();
+header("Content-Type: application/json; charset=utf-8");
+header("Cache-Control: no-store, no-cache, must-revalidate");
+
+function collections_respond(array $payload, int $status = 200): never
+{
+    http_response_code($status);
+    echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+if (($_SESSION["logged_in"] ?? false) !== true) {
+    collections_respond(["error" => "Please log in to access personal collections."], 401);
+}
+if (($_SESSION["role"] ?? "") === "admin") {
+    collections_respond(["error" => "Administrator accounts cannot access personal collections."], 403);
+}
+
+$username = strtolower(trim((string) ($_SESSION["username"] ?? "")));
+if ($username === "") {
+    collections_respond(["error" => "Your account session is missing a username."], 401);
+}
+
+$limit = current_user_collection_limit();
+if ($limit === 0) {
+    collections_respond(["error" => "Personal collections are available on CineMax Plus and Ultimate."], 403);
+}
+
+$dataFile = dirname(__DIR__) . DIRECTORY_SEPARATOR . "03 - Data" . DIRECTORY_SEPARATOR . "collections.json";
+$directory = dirname($dataFile);
+if (!is_dir($directory) || !is_writable($directory)) {
+    collections_respond(["error" => "The collection data folder is not writable."], 500);
+}
+
+$handle = @fopen($dataFile, "c+");
+if ($handle === false || !flock($handle, LOCK_EX)) {
+    if (is_resource($handle)) fclose($handle);
+    collections_respond(["error" => "Unable to access personal collections."], 500);
+}
+
+$fail = static function (string $message, int $status = 400) use ($handle): never {
+    flock($handle, LOCK_UN);
+    fclose($handle);
+    collections_respond(["error" => $message], $status);
+};
+
+$contents = stream_get_contents($handle);
+$data = $contents === false || trim($contents) === "" ? [] : json_decode($contents, true);
+if (!is_array($data)) {
+    $fail("Collection data contains invalid JSON.", 500);
+}
+
+$collections = $data[$username] ?? [];
+if (!is_array($collections)) {
+    $fail("Collection data is invalid.", 500);
+}
+$collections = array_values(array_filter($collections, "is_array"));
+
+$method = $_SERVER["REQUEST_METHOD"] ?? "GET";
+if ($method === "GET") {
+    flock($handle, LOCK_UN);
+    fclose($handle);
+    collections_respond(["success" => true, "collections" => $collections, "limit" => $limit]);
+}
+
+if ($method !== "POST") {
+    header("Allow: GET, POST");
+    $fail("Unsupported request method.", 405);
+}
+
+$providedToken = $_SERVER["HTTP_X_CSRF_TOKEN"] ?? "";
+$sessionToken = $_SESSION["admin_csrf_token"] ?? "";
+if (!is_string($providedToken) || !is_string($sessionToken) || $sessionToken === "" || !hash_equals($sessionToken, $providedToken)) {
+    $fail("Your session expired. Reload the page and try again.", 403);
+}
+
+$input = json_decode(file_get_contents("php://input"), true);
+if (!is_array($input)) {
+    $fail("Invalid collection request.", 400);
+}
+
+$action = $input["action"] ?? "";
+if ($action === "create") {
+    $name = trim(is_string($input["name"] ?? null) ? $input["name"] : "");
+    if ($name === "" || cinemax_utf8_length($name) > 40) {
+        $fail("Collection names must be from 1 to 40 characters.", 400);
+    }
+    if ($limit !== null && count($collections) >= $limit) {
+        $fail("CineMax Plus includes up to 2 personal collections.", 403);
+    }
+
+    $collections[] = [
+        "id" => bin2hex(random_bytes(8)),
+        "name" => $name,
+        "movie_ids" => []
+    ];
+} elseif (in_array($action, ["delete", "add_movie", "add_movies", "remove_movie"], true)) {
+    $collectionId = $input["collection_id"] ?? "";
+    if (!is_string($collectionId) || !preg_match('/^[a-f0-9]{16}$/', $collectionId)) {
+        $fail("Choose a valid collection.", 400);
+    }
+
+    $collectionIndex = null;
+    foreach ($collections as $index => $collection) {
+        if (($collection["id"] ?? null) === $collectionId) {
+            $collectionIndex = $index;
+            break;
+        }
+    }
+    if ($collectionIndex === null) {
+        $fail("Collection not found.", 404);
+    }
+
+    if ($action === "delete") {
+        array_splice($collections, $collectionIndex, 1);
+    } elseif ($action === "add_movies") {
+        $movieIdsToAdd = $input["movie_ids"] ?? null;
+        if (!is_array($movieIdsToAdd) || count($movieIdsToAdd) < 1 || count($movieIdsToAdd) > 500) {
+            $fail("Select at least one valid catalog movie.", 400);
+        }
+        $movieIds = is_array($collections[$collectionIndex]["movie_ids"] ?? null)
+            ? array_values(array_map("strval", $collections[$collectionIndex]["movie_ids"]))
+            : [];
+        foreach ($movieIdsToAdd as $movieId) {
+            if (!is_string($movieId) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $movieId)) {
+                $fail("One of the selected movies is invalid.", 400);
+            }
+            if (!in_array($movieId, $movieIds, true)) {
+                $movieIds[] = $movieId;
+            }
+        }
+        $collections[$collectionIndex]["movie_ids"] = $movieIds;
+    } else {
+        $movieId = $input["movie_id"] ?? "";
+        if (!is_string($movieId) || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $movieId)) {
+            $fail("Choose a valid movie.", 400);
+        }
+        $movieIds = is_array($collections[$collectionIndex]["movie_ids"] ?? null)
+            ? array_values(array_map("strval", $collections[$collectionIndex]["movie_ids"]))
+            : [];
+
+        if ($action === "add_movie" && !in_array($movieId, $movieIds, true)) {
+            $movieIds[] = $movieId;
+        } elseif ($action === "remove_movie") {
+            $movieIds = array_values(array_filter($movieIds, static fn($id) => $id !== $movieId));
+        }
+        $collections[$collectionIndex]["movie_ids"] = $movieIds;
+    }
+} else {
+    $fail("Unsupported collection action.", 400);
+}
+
+$data[$username] = $collections;
+$json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+if ($json === false) {
+    $fail("Unable to encode collection data.", 500);
+}
+
+rewind($handle);
+if (!ftruncate($handle, 0) || fwrite($handle, $json) !== strlen($json) || !fflush($handle)) {
+    $fail("Unable to save personal collections.", 500);
+}
+
+flock($handle, LOCK_UN);
+fclose($handle);
+collections_respond(["success" => true, "collections" => $collections, "limit" => $limit]);

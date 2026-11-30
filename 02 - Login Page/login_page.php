@@ -65,6 +65,11 @@ foreach ($data["users"] as $user) {
             $_SESSION["username"] = $existingUsername;
             $_SESSION["email"] = $existingEmail;
             $_SESSION["role"] = $user["role"] ?? "user";
+            $_SESSION["display_name"] = $user["display_name"] ?? $existingUsername;
+            $_SESSION["profile_photo"] = $user["profile_photo"] ?? "";
+            $_SESSION["favorite_genres"] = is_array($user["favorite_genres"] ?? null)
+                ? $user["favorite_genres"]
+                : [];
 
             if ($_SESSION["role"] === "admin") {
                 unset(
@@ -93,6 +98,13 @@ foreach ($data["users"] as $user) {
 
             $_SESSION["has_subscription"] = true;
             $_SESSION["subscription_plan"] = $subscriptionPlan;
+
+            $normalizedPlan = strtolower(preg_replace('/[^a-z]/', '', $subscriptionPlan));
+            if (in_array($normalizedPlan, ["basic", "cinemaxbasic"], true)) {
+                $_SESSION["display_name"] = $existingUsername;
+                $_SESSION["profile_photo"] = "";
+                $_SESSION["favorite_genres"] = [];
+            }
 
             header("Location: ../04 - Homepage/homepage.php");
             exit;

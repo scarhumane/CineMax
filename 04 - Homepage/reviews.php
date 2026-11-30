@@ -8,8 +8,8 @@ start_session();
 
 const REVIEW_DIR = __DIR__ . "/reviews.json";
 const MAX_REVIEWS_PER_TITLE = 500;
-const MAX_TEXT = 1500;
-const MIN_TEXT = 3;
+const MAX_TEXT = 3000;
+const MIN_TEXT = 10;
 
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store");
@@ -70,16 +70,20 @@ function ensureStorage(): void
 function parseTitle(mixed $kind, mixed $id): array
 {
     $kind = is_string($kind) ? $kind : "movie";
-    $id = filter_var($id, FILTER_VALIDATE_INT);
+    $id = is_string($id) || is_int($id) ? (string) $id : "";
 
-    if (!in_array($kind, ["movie", "tv"], true) || $id === false || $id < 1 || $id > 99999999) {
+    if (
+        !in_array($kind, ["movie", "tv"], true)
+        || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $id)
+        || (ctype_digit($id) && ((int) $id < 1 || (int) $id > 99999999))
+    ) {
         respond(["error" => "A valid movie or TV ID is required."], 400);
     }
 
     return [$kind, $id];
 }
 
-function storePath(string $kind, int $id): string
+function storePath(string $kind, string $id): string
 {
     return REVIEW_DIR . "/{$kind}_{$id}.json";
 }
@@ -154,7 +158,7 @@ function mutateReviews(string $path, callable $change): array
     }
 }
 
-function publicView(array $list, string $userKey, string $csrfToken): array
+function publicView(array $list, string $userKey, string $csrfToken, bool $canReview): array
 {
     $list = array_values(array_filter($list, static fn($review) =>
         is_array($review) && isset($review["user_key"], $review["id"])
@@ -167,18 +171,24 @@ function publicView(array $list, string $userKey, string $csrfToken): array
     $out = [];
     $sum = 0;
     $ownReview = null;
+    $profiles = publicReviewerProfiles();
 
     foreach ($list as $review) {
         $rating = (int)($review["rating"] ?? 0);
         $sum += $rating;
+        $reviewerKey = (string) $review["user_key"];
+        $profile = $profiles[$reviewerKey] ?? [];
 
         $item = [
             "id" => (string)$review["id"],
-            "name" => (string)($review["name"] ?? "CineMax member"),
+            "name" => (string)($profile["name"] ?? $review["name"] ?? "CineMax member"),
             "rating" => $rating,
             "text" => (string)($review["text"] ?? ""),
             "created" => (string)($review["created"] ?? ""),
-            "mine" => hash_equals($userKey, (string)$review["user_key"]),
+            "mine" => hash_equals($userKey, $reviewerKey),
+            "profile_id" => $reviewerKey,
+            "photo" => (string)($profile["photo"] ?? ""),
+            "plan" => (string)($profile["plan"] ?? ""),
         ];
 
         if ($item["mine"]) {
@@ -194,12 +204,52 @@ function publicView(array $list, string $userKey, string $csrfToken): array
         "count" => count($out),
         "average" => count($out) ? round($sum / count($out), 1) : 0,
         "csrf_token" => $csrfToken,
+        "can_review" => $canReview,
     ];
+}
+
+function publicReviewerProfiles(): array
+{
+    static $profiles = null;
+    if (is_array($profiles)) {
+        return $profiles;
+    }
+
+    $profiles = [];
+    $usersPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . "03 - Data" . DIRECTORY_SEPARATOR . "users.json";
+    $data = is_readable($usersPath) ? json_decode((string) file_get_contents($usersPath), true) : null;
+    if (!is_array($data) || !is_array($data["users"] ?? null)) {
+        return $profiles;
+    }
+
+    foreach ($data["users"] as $user) {
+        if (!is_array($user)) continue;
+        $username = strtolower(trim((string) ($user["username"] ?? "")));
+        if ($username === "") continue;
+        $planValue = strtolower(preg_replace('/[^a-z]/', '', (string) ($user["subscription_plan"] ?? $user["plan"] ?? "")));
+        $plan = match ($planValue) {
+            "basic", "cinemaxbasic" => "CineMax Basic",
+            "plus", "cineplus", "cinemaxplus" => "CineMax Plus",
+            "ultimate", "cinemaxultimate" => "CineMax Ultimate",
+            default => "",
+        };
+        $photo = (string) ($user["profile_photo"] ?? "");
+        if (!preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $photo)) {
+            $photo = "";
+        }
+        $profiles[hash("sha256", $username)] = [
+            "name" => trim((string) ($user["display_name"] ?? "")) ?: (string) ($user["username"] ?? "CineMax member"),
+            "photo" => $photo,
+            "plan" => $plan,
+        ];
+    }
+
+    return $profiles;
 }
 
 function cleanReviewText(string $value): string
 {
-    if (!mb_check_encoding($value, "UTF-8")) {
+    if (!cinemax_valid_utf8($value)) {
         return "";
     }
 
@@ -262,7 +312,12 @@ $method = $_SERVER["REQUEST_METHOD"] ?? "GET";
 if ($method === "GET") {
     [$kind, $id] = parseTitle($_GET["kind"] ?? "movie", $_GET["movie_id"] ?? "");
     ensureStorage();
-    respond(publicView(readReviews(storePath($kind, $id)), $userKey, csrfToken()));
+    respond(publicView(
+        readReviews(storePath($kind, $id)),
+        $userKey,
+        csrfToken(),
+        current_user_can_write_reviews()
+    ));
 }
 
 if (!in_array($method, ["POST", "DELETE"], true)) {
@@ -277,6 +332,10 @@ ensureStorage();
 $path = storePath($kind, $id);
 
 if ($method === "POST") {
+    if (!current_user_can_write_reviews()) {
+        respond(["error" => "Writing reviews is available on CineMax Plus and Ultimate."], 403);
+    }
+
     $rating = filter_var($input["rating"] ?? null, FILTER_VALIDATE_INT);
 
     if ($rating === false || $rating < 1 || $rating > 5) {
@@ -284,7 +343,7 @@ if ($method === "POST") {
     }
 
     $text = cleanReviewText(is_string($input["text"] ?? null) ? $input["text"] : "");
-    $length = mb_strlen($text);
+    $length = cinemax_utf8_length($text);
 
     if ($length < MIN_TEXT || $length > MAX_TEXT) {
         respond(["error" => "Reviews must be " . MIN_TEXT . " to " . MAX_TEXT . " characters."], 400);
@@ -327,7 +386,7 @@ if ($method === "POST") {
         }
     );
 
-    respond(publicView($list, $userKey, csrfToken()));
+    respond(publicView($list, $userKey, csrfToken(), true));
 }
 
 $reviewId = $input["review_id"] ?? "";
@@ -357,4 +416,4 @@ $list = mutateReviews(
     }
 );
 
-respond(publicView($list, $userKey, csrfToken()));
+respond(publicView($list, $userKey, csrfToken(), current_user_can_write_reviews()));

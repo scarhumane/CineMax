@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . "/functions.php";
+
 session_start();
 
 header("Content-Type: application/json; charset=utf-8");
@@ -21,6 +23,12 @@ if (($_SESSION["logged_in"] ?? false) !== true) {
 
 if (($_SESSION["role"] ?? "") === "admin") {
     movie_ratings_respond(["error" => "Administrator accounts cannot rate movies."], 403);
+}
+
+if (($_SERVER["REQUEST_METHOD"] ?? "GET") === "POST" && !current_user_can_rate_movies()) {
+    movie_ratings_respond([
+        "error" => "Personal movie ratings are available on CineMax Plus and Ultimate."
+    ], 403);
 }
 
 $username = $_SESSION["username"] ?? "";

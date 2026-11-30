@@ -3,4 +3,9 @@
 03 - Data/admin_movies.json
 03 - Data/watchlists.json
 03 - Data/movie_ratings.json
+!03 - Data/profile_photos/
+03 - Data/profile_photos/*
+!03 - Data/profile_photos/.htaccess
+03 - Data/collections.json
+03 - Data/watched_genres.json
 04 - Homepage/tmdb_config.php

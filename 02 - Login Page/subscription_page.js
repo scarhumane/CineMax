@@ -107,8 +107,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             form.method = "POST";
 
-            // Explicit PHP destination
-            form.action = "/CineMax/02%20-%20Login%20Page/select_plan.php";
+            // Resolve the handler relative to this page so the app works from
+            // either the server root or a project subdirectory.
+            form.action = new URL("select_plan.php", window.location.href).href;
 
             const planInput = document.createElement("input");
             planInput.type = "hidden";

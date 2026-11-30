@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineMax — Account</title>
+    <link rel="stylesheet" href="homepage.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="profile_menu.js" defer></script>
+</head>
+<body>
+    <div class="homepage-container">
+        <header class="homepage-header">
+            <a href="homepage.php" class="website-logo">CINEMAX</a>
+            <nav class="homepage-nav">
+                <a href="homepage.php">Home</a>
+                <a href="movies.php">Movies</a>
+                <a href="genres.php">Genres</a>
+                <a href="people.php">People</a>
+                <a href="watchlist.php">Watchlist</a>
+            </nav>
+            <div class="header-right">
+                <div class="search-container">
+                    <i data-lucide="search"></i>
+                    <input type="search" id="homepage-search" placeholder="Search movies..." autocomplete="off" aria-label="Search movies">
+                </div>
+                {{profile_menu}}
+            </div>
+        </header>
+        {{account_content}}
+        <footer class="homepage-footer">
+            <p>&copy; {{current_year}} CineMax. All rights reserved.</p>
+        </footer>
+    </div>
+    <script>if (typeof lucide !== "undefined") lucide.createIcons();</script>
+</body>
+</html>

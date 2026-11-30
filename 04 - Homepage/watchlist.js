@@ -9,6 +9,7 @@ let modalRequestNumber = 0;
 
 let searchRequestNumber = 0;
 let searchTimer = null;
+const watchlistAccountPlan = document.querySelector(".profile-menu")?.dataset.accountPlan || "";
 
 const $ = id => document.getElementById(id);
 
@@ -239,6 +240,14 @@ function renderWatchlist() {
 
     if (empty) {
         empty.hidden = watchlistCache.length > 0;
+    }
+
+    const limitLabel = $("watchlist-limit-label");
+    if (limitLabel) {
+        const limit = watchlistAccountPlan === "basic" ? 10 : watchlistAccountPlan === "plus" ? 50 : null;
+        limitLabel.textContent = limit === null
+            ? "Keep track of the movies you want to watch next."
+            : `${watchlistCache.length} of ${limit} movies saved on your ${watchlistAccountPlan === "basic" ? "Basic" : "Plus"} plan.`;
     }
 }
 

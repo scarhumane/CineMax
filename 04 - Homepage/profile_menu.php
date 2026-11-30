@@ -5,6 +5,11 @@ function render_profile_menu(): string
     $name = current_user_name();
     $initial = first_letter($name);
     $plan = current_user_plan();
+    $planKey = current_user_plan_key();
+    $photo = current_user_profile_photo();
+    $favoriteGenres = $_SESSION["favorite_genres"] ?? [];
+    $favoriteGenresJson = json_encode(is_array($favoriteGenres) ? array_values($favoriteGenres) : []);
+    $mostWatchedGenresJson = json_encode(current_user_top_genres());
 
     ob_start();
     ?>
@@ -12,6 +17,10 @@ function render_profile_menu(): string
     <div
         class="profile-menu"
         data-profile-username="<?= e($name) ?>"
+        data-account-key="<?= e(strtolower((string) ($_SESSION["username"] ?? ""))) ?>"
+        data-account-plan="<?= e(current_user_plan_key()) ?>"
+        data-favorite-genres="<?= e($favoriteGenresJson === false ? "[]" : $favoriteGenresJson) ?>"
+        data-most-watched-genres="<?= e($mostWatchedGenresJson === false ? "[]" : $mostWatchedGenresJson) ?>"
         data-csrf-token="<?= e(admin_csrf_token()) ?>">
 
         <button
@@ -23,7 +32,11 @@ function render_profile_menu(): string
         >
 
             <span class="profile-avatar">
-                <?= e($initial) ?>
+                <?php if ($photo !== ""): ?>
+                    <img src="<?= e($photo) ?>" alt="" class="profile-avatar-image">
+                <?php else: ?>
+                    <?= e($initial) ?>
+                <?php endif; ?>
             </span>
 
             <span class="profile-name">
@@ -43,12 +56,22 @@ function render_profile_menu(): string
             <div class="profile-dropdown-header">
 
                 <span class="profile-avatar">
-                    <?= e($initial) ?>
+                    <?php if ($photo !== ""): ?>
+                        <img src="<?= e($photo) ?>" alt="" class="profile-avatar-image">
+                    <?php else: ?>
+                        <?= e($initial) ?>
+                    <?php endif; ?>
                 </span>
 
                 <div>
                     <strong><?= e($name) ?></strong>
-                    <span><?= current_user_is_admin() ? "Admin account" : e($plan) ?></span>
+                    <?php if (current_user_is_admin()): ?>
+                        <span>Admin account</span>
+                    <?php elseif ($planKey === "plus"): ?>
+                        <span class="profile-plus-badge">PLUS MEMBER</span>
+                    <?php else: ?>
+                        <span><?= e($plan) ?></span>
+                    <?php endif; ?>
                 </div>
 
             </div>
@@ -56,14 +79,19 @@ function render_profile_menu(): string
             <?php if (!current_user_is_admin()): ?>
                 <div class="profile-dropdown-divider"></div>
 
-                <a href="#" class="profile-dropdown-item">
+                <a href="account.php" class="profile-dropdown-item">
                     <i data-lucide="user-round"></i>
                     <span>Account</span>
                 </a>
 
-                <a href="#" class="profile-dropdown-item">
+                <a href="profile_settings.php" class="profile-dropdown-item">
                     <i data-lucide="settings"></i>
                     <span>Profile Settings</span>
+                </a>
+
+                <a href="account.php#delete-account" class="profile-dropdown-item delete-account-menu-item">
+                    <i data-lucide="trash-2"></i>
+                    <span>Delete Account</span>
                 </a>
             <?php endif; ?>
 

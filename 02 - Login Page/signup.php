@@ -1,4 +1,3 @@
-
 <?php
 
 $usersFile = __DIR__ . '/../03 - Data/users.json';
@@ -112,5 +111,3 @@ if (file_put_contents($usersFile, $updatedData, LOCK_EX) === false) {
 // Redirect after successful registration
 header("Location: login_page.html?registered=success");
 exit;
-
-?>

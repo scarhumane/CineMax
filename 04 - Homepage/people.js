@@ -397,10 +397,11 @@ async function loadPeopleByRole(role) {
                     id: key,
                     name,
                     role,
-                    photo: person.photo || "",
-                    movies: []
+                    department: role === "actor" ? "Actor" : "Director",
+                    profilePath: person.photo || null,
+                    knownFor: []
                 };
-                entry.movies.push({ title: movieTitle, year: movieYear });
+                entry.knownFor.push({ title: movieTitle, mediaType: "Movie" });
                 entries.set(key, entry);
             });
         });
@@ -492,9 +493,7 @@ function setupRoleFilters() {
                 );
             });
 
-            if (!$("people-search")?.value.trim() && activeRole !== "all") {
-                loadPeopleByRole(activeRole);
-            } else if (!$("people-search")?.value.trim()) {
+            if (!$("people-search")?.value.trim() && activeRole === "all") {
                 loadPopularPeople();
             } else {
                 renderPeople();

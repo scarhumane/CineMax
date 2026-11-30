@@ -12,6 +12,7 @@
 
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="watchlist.js" defer></script>
+    <script src="collections.js" defer></script>
     <script src="profile_menu.js" defer></script>
 </head>
 
@@ -96,7 +97,7 @@
 
                 <div class="section-header">
                     <h1>My Watchlist</h1>
-                    <p>Keep track of the movies you want to watch next.</p>
+                    <p id="watchlist-limit-label">Keep track of the movies you want to watch next.</p>
                 </div>
 
                 <!-- WATCHLIST MOVIES -->
@@ -114,6 +115,16 @@
                     Your watchlist is empty. Add movies you want to watch!
                 </p>
 
+            </section>
+
+            <section class="content-section personal-collections-section" id="my-collections">
+                <div class="section-header">
+                    <div>
+                        <h2>My Collections</h2>
+                        <p>Group catalog movies into personal collections.</p>
+                    </div>
+                </div>
+                {{collections_controls}}
             </section>
 
         </main>

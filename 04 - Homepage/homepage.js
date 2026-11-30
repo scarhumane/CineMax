@@ -1,6 +1,31 @@
 const $ = id => document.getElementById(id);
 const adminMode = $("movie-catalog")?.dataset.adminMode === "true";
 
+function continueHistoryKey() {
+    const menu = document.querySelector(".profile-menu");
+    const accountKey = String(menu?.dataset.accountKey || menu?.dataset.profileUsername || "guest").trim().toLowerCase();
+    return `cinemax-continue-user-${accountKey}`;
+}
+
+function readContinueHistory() {
+    const menu = document.querySelector(".profile-menu");
+    const currentKey = continueHistoryKey();
+    const oldName = String(menu?.dataset.profileUsername || "guest").trim().toLowerCase();
+    const oldKey = `cinemax-continue-${oldName}`;
+    try {
+        const current = JSON.parse(localStorage.getItem(currentKey) || "null");
+        if (Array.isArray(current)) return current;
+        const previous = JSON.parse(localStorage.getItem(oldKey) || "[]");
+        if (Array.isArray(previous) && previous.length) {
+            localStorage.setItem(currentKey, JSON.stringify(previous));
+            return previous;
+        }
+    } catch {
+        return [];
+    }
+    return [];
+}
+
 const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
 ).matches;
@@ -159,6 +184,7 @@ async function loadAdminMovies() {
         }
 
         setCatalogMovieRows();
+        setupAdvancedCatalogSearch();
         if ($("cinemaShowcase")) {
             setHero(localCatalogMovies.length ? localCatalogMovies : tmdbTrending);
         }
@@ -191,6 +217,128 @@ function setCatalogMovieRows() {
     homeLoaded = true;
     renderTrending();
     renderTopRated();
+    renderForYouRecommendations();
+}
+
+function renderForYouRecommendations() {
+    const section = $("for-you-section");
+    if (!section || !["basic", "plus", "ultimate"].includes(accountPlan)) return;
+
+    let mostWatchedGenres = [];
+    let favoriteGenres = [];
+    try {
+        mostWatchedGenres = JSON.parse(accountProfile?.dataset.mostWatchedGenres || "[]")
+            .map(genre => String(genre).trim().toLowerCase())
+            .filter(Boolean)
+            .slice(0, 3);
+    } catch {
+        mostWatchedGenres = [];
+    }
+    try {
+        favoriteGenres = JSON.parse(accountProfile?.dataset.favoriteGenres || "[]")
+            .map(genre => String(genre).trim().toLowerCase())
+            .filter(Boolean);
+    } catch {
+        favoriteGenres = [];
+    }
+    if (accountPlan === "basic") favoriteGenres = [];
+    const preferenceWeights = new Map(mostWatchedGenres.map((genre, index) => [genre, [6, 4, 2][index] || 1]));
+    favoriteGenres.forEach(genre => preferenceWeights.set(genre, Math.max(preferenceWeights.get(genre) || 0, 3)));
+    const savedMovies = getWatchlist();
+    const savedIds = new Set(savedMovies.map(movie => String(movie.id)));
+    const watchlistGenres = new Set(savedMovies.flatMap(movie => movie.genres || [])
+        .map(genre => String(genre).trim().toLowerCase()));
+    let trailerWatchedIds = new Set();
+    try {
+        const trailerHistory = readContinueHistory();
+        if (Array.isArray(trailerHistory)) {
+            trailerWatchedIds = new Set(trailerHistory.map(item => String(item?.movie?.id || "")));
+        }
+    } catch {
+        trailerWatchedIds = new Set();
+    }
+
+    if (!preferenceWeights.size && !watchlistGenres.size) {
+        section.hidden = true;
+        return;
+    }
+
+    const recommendations = localCatalogMovies
+        .filter(movie => !savedIds.has(String(movie.id)) && !trailerWatchedIds.has(String(movie.id)))
+        .map(movie => {
+            const genres = (movie.genres || []).map(genre => String(genre).trim().toLowerCase());
+            const preferenceScore = genres.reduce((score, genre) => score + (preferenceWeights.get(genre) || 0), 0);
+            const watchlistScore = genres.filter(genre => watchlistGenres.has(genre)).length;
+            return { movie, score: preferenceScore + watchlistScore };
+        })
+        .filter(item => item.score > 0)
+        .sort((first, second) => second.score - first.score || Number(second.movie.rating) - Number(first.movie.rating))
+        .map(item => item.movie);
+
+    section.hidden = recommendations.length === 0;
+    renderBackdropRow("for-you-movies", recommendations, "No recommendations match your preferences yet.");
+}
+
+function setupAdvancedCatalogSearch() {
+    const form = $("advanced-catalog-search");
+    const select = form?.elements.genre;
+    if (!form || !select) return;
+
+    const genres = [...new Set(localCatalogMovies.flatMap(movie => movie.genres || [])
+        .map(genre => String(genre).trim())
+        .filter(Boolean))]
+        .sort((first, second) => first.localeCompare(second));
+    select.insertAdjacentHTML("beforeend", genres.map(genre =>
+        `<option value="${escapeHTML(genre)}">${escapeHTML(genre)}</option>`
+    ).join(""));
+
+    const results = $("advanced-search-results");
+    const count = $("advanced-search-count");
+    const filterMovies = () => {
+        const title = String(form.elements.title.value || "").trim().toLowerCase();
+        const genre = String(form.elements.genre.value || "").toLowerCase();
+        const yearFrom = Number(form.elements.year_from.value || 0);
+        const yearTo = Number(form.elements.year_to.value || 0);
+        const minRating = Number(form.elements.min_rating.value || 0);
+        const sort = form.elements.sort.value;
+
+        const filtered = localCatalogMovies.filter(movie => {
+            const year = parseInt(String(movie.year || ""), 10) || 0;
+            return (!title || String(movie.title).toLowerCase().includes(title))
+                && (!genre || (movie.genres || []).some(item => String(item).toLowerCase() === genre))
+                && (!yearFrom || year >= yearFrom)
+                && (!yearTo || year <= yearTo)
+                && Number(movie.rating || 0) >= minRating;
+        });
+
+        filtered.sort((first, second) => {
+            if (sort === "title") return String(first.title).localeCompare(String(second.title));
+            if (sort === "year") return (parseInt(String(second.year || ""), 10) || 0) - (parseInt(String(first.year || ""), 10) || 0);
+            return Number(second.rating || 0) - Number(first.rating || 0);
+        });
+
+        if (results) {
+            results.hidden = false;
+            results.innerHTML = filtered.length
+                ? filtered.map(createSearchResultCard).join("")
+                : '<p class="empty-state">No catalog movies match those filters.</p>';
+        }
+        if (count) {
+            count.hidden = false;
+            count.textContent = `${filtered.length} ${filtered.length === 1 ? "movie" : "movies"} match your filters`;
+        }
+    };
+
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        filterMovies();
+    });
+    form.addEventListener("reset", () => {
+        setTimeout(() => {
+            if (results) results.hidden = true;
+            if (count) count.hidden = true;
+        }, 0);
+    });
 }
 
 function getMovie(id) {
@@ -679,7 +827,10 @@ let lastFocused = null;
 let modalRequestNumber = 0;
 
 const LEGACY_PERSONAL_RATING_KEY = "cinemax-personal-ratings";
-const ratingUsername = document.querySelector(".profile-menu")?.dataset.profileUsername || "";
+const accountProfile = document.querySelector(".profile-menu");
+const ratingUsername = accountProfile?.dataset.profileUsername || "";
+const accountPlan = accountProfile?.dataset.accountPlan || "";
+const canRateMovies = ["plus", "ultimate"].includes(accountPlan);
 const PERSONAL_RATING_KEY = `${LEGACY_PERSONAL_RATING_KEY}:${ratingUsername.toLowerCase()}`;
 const ratingCsrfToken = document.querySelector(".profile-menu")?.dataset.csrfToken || "";
 
@@ -827,6 +978,8 @@ function updateWatchButton(button, movie) {
 }
 
 function renderPersonalRating(movie) {
+    if (!canRateMovies) return "";
+
     const ratings = getPersonalRatings();
     const currentRating = Number(ratings[String(movie.id)] || 0);
 
@@ -1008,6 +1161,40 @@ function renderRecommendations(recommendations) {
     `;
 }
 
+function getGenreBasedRecommendations(movie, details) {
+    const sourceGenres = Array.isArray(details.genres) && details.genres.length
+        ? details.genres.map(genre => typeof genre === "string" ? genre : genre?.name).filter(Boolean)
+        : (Array.isArray(movie.genres) ? movie.genres : []);
+    const sourceGenreSet = new Set(sourceGenres.map(genre => String(genre).trim().toLowerCase()).filter(Boolean));
+    if (!sourceGenreSet.size) return [];
+
+    const currentIds = new Set([movie?.id, details?.id].filter(value => value !== undefined && value !== null).map(String));
+    const tmdbResults = Array.isArray(details.recommendations?.results) ? details.recommendations.results : [];
+    const tmdbMovies = tmdbResults
+        .map(item => normalizeTMDBMovie(item))
+        .filter(Boolean);
+    const candidatesById = new Map();
+    [...localCatalogMovies, ...tmdbMovies].forEach(candidate => {
+        const id = String(candidate?.id || "");
+        if (!id || currentIds.has(id)) return;
+        const previous = candidatesById.get(id);
+        if (!previous || (!previous.poster && candidate.poster)) candidatesById.set(id, candidate);
+    });
+
+    return [...candidatesById.values()]
+        .map(candidate => {
+            const sharedGenres = [...new Set((candidate.genres || [])
+                .map(genre => String(genre).trim().toLowerCase())
+                .filter(genre => genre && sourceGenreSet.has(genre)))];
+            return { candidate, sharedCount: sharedGenres.length };
+        })
+        .filter(item => item.sharedCount >= 1)
+        .sort((first, second) => second.sharedCount - first.sharedCount
+            || Number(second.candidate.rating || 0) - Number(first.candidate.rating || 0)
+            || String(first.candidate.title || "").localeCompare(String(second.candidate.title || "")))
+        .map(item => item.candidate);
+}
+
 
 /* ACCOUNT-BASED COMMUNITY REVIEWS */
 
@@ -1048,7 +1235,15 @@ function formatReviewDate(value) {
     });
 }
 
-function renderReviewForm(movieId, kind, ownReview = null) {
+function renderReviewForm(movieId, kind, ownReview = null, canReview = canRateMovies) {
+    if (!canReview) {
+        return `
+            <p class="modal-muted review-plan-notice">
+                Writing reviews is available on CineMax Plus and Ultimate.
+            </p>
+        `;
+    }
+
     const text = ownReview?.text || "";
 
     return `
@@ -1061,13 +1256,13 @@ function renderReviewForm(movieId, kind, ownReview = null) {
             <textarea id="review-text-${escapeHTML(movieId)}"
                       name="text"
                       rows="4"
-                      minlength="3"
-                      maxlength="1500"
+                      minlength="10"
+                      maxlength="3000"
                       placeholder="What did you think about this movie?"
                       required>${escapeHTML(text)}</textarea>
 
             <div class="review-form-footer">
-                <small>3–1,500 characters</small>
+                <small>10 to 3,000 characters</small>
                 <button type="submit" class="review-submit-button">
                     ${ownReview ? "Update review" : "Post review"}
                 </button>
@@ -1090,13 +1285,15 @@ function renderCommunityReviews(reviews, movieId, kind) {
     return reviews.map(review => `
         <article class="community-review" data-review-id="${escapeHTML(review.id)}">
             <div class="community-review-top">
-                <div class="reviewer-avatar" aria-hidden="true">
-                    ${escapeHTML(String(review.name || "U").trim().charAt(0).toUpperCase())}
-                </div>
-                <div class="reviewer-details">
-                    <strong>${escapeHTML(review.name || "CineMax member")}</strong>
-                    <span>${escapeHTML(formatReviewDate(review.created))}</span>
-                </div>
+                <button type="button" class="reviewer-profile-trigger" data-reviewer-profile="${escapeHTML(review.profile_id || "")}" aria-label="View ${escapeHTML(review.name || "CineMax member")} profile">
+                    <span class="reviewer-avatar" aria-hidden="true">${review.photo
+                        ? `<img src="${escapeHTML(review.photo)}" alt="">`
+                        : escapeHTML(String(review.name || "U").trim().charAt(0).toUpperCase())}</span>
+                    <span class="reviewer-details">
+                        <strong>${escapeHTML(review.name || "CineMax member")}${review.plan ? ` (${escapeHTML(review.plan.replace(/^CineMax\s+/, ""))})` : ""}</strong>
+                        <span>${escapeHTML(formatReviewDate(review.created))}</span>
+                    </span>
+                </button>
                 <span class="community-review-rating" aria-label="${Number(review.rating)} out of 5 stars">
                     ${"★".repeat(Math.max(0, Math.min(5, Number(review.rating) || 0)))}
                     <small>${Number(review.rating)}/5</small>
@@ -1119,6 +1316,81 @@ function renderCommunityReviews(reviews, movieId, kind) {
     `).join("");
 }
 
+async function openReviewerProfile(profileId) {
+    if (!profileId) return;
+    let overlay = document.getElementById("reviewer-profile-dialog");
+    if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "reviewer-profile-dialog";
+        overlay.className = "reviewer-profile-overlay";
+        overlay.setAttribute("role", "dialog");
+        overlay.setAttribute("aria-modal", "true");
+        overlay.setAttribute("aria-labelledby", "reviewer-profile-name");
+        document.body.appendChild(overlay);
+    }
+    overlay.innerHTML = '<div class="reviewer-profile-backdrop" data-reviewer-profile-close></div><section class="reviewer-profile-card"><button type="button" class="reviewer-profile-close" data-reviewer-profile-close aria-label="Close profile">&times;</button><p class="modal-muted">Loading account profile...</p></section>';
+    overlay.hidden = false;
+
+    try {
+        const response = await fetch(`reviewer_profile.php?profile_id=${encodeURIComponent(profileId)}`, {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.profile) {
+            throw new Error(data.error || "Unable to load this account profile.");
+        }
+        const { name, photo, plan, favorite_genres: favoriteGenres = [], most_watched_genres: mostWatchedGenres = [], collections = [] } = data.profile;
+        const avatar = photo
+            ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(name)} profile photo">`
+            : `<span>${escapeHTML(String(name || "U").trim().charAt(0).toUpperCase())}</span>`;
+        const genreChips = genres => Array.isArray(genres) && genres.length
+            ? genres.map(genre => `<span class="account-genre-chip">${escapeHTML(genre)}</span>`).join("")
+            : '<p class="account-muted">No genres to show yet.</p>';
+        const showFavoriteGenres = ["CineMax Plus", "CineMax Ultimate"].includes(plan);
+        const collectionMarkup = Array.isArray(collections) ? collections.map(collection => {
+            const movies = Array.isArray(collection.movies) ? collection.movies : [];
+            const visibleMovies = movies.slice(0, movies.length > 6 ? 5 : 6);
+            const remaining = movies.length - visibleMovies.length;
+            return `<article class="reviewer-public-collection">
+                <div class="reviewer-public-collection-heading"><h4>${escapeHTML(collection.name || "Collection")}</h4><span>${movies.length} ${movies.length === 1 ? "movie" : "movies"}</span></div>
+                <div class="reviewer-public-collection-posters">${visibleMovies.map(movie => `<div class="reviewer-public-collection-movie">${movie.poster ? `<img src="${escapeHTML(movie.poster)}" alt="${escapeHTML(movie.title)} poster" loading="lazy">` : `<div class="reviewer-public-collection-placeholder"></div>`}<span>${escapeHTML(movie.title || "Untitled")}</span></div>`).join("")}${remaining ? `<div class="reviewer-public-collection-more">+${remaining} more</div>` : ""}</div>
+            </article>`;
+        }).join("") : "";
+        overlay.innerHTML = `<div class="reviewer-profile-backdrop" data-reviewer-profile-close></div>
+            <section class="reviewer-profile-card">
+                <button type="button" class="reviewer-profile-close" data-reviewer-profile-close aria-label="Close profile">&times;</button>
+                <div class="reviewer-account-header">
+                    <div class="reviewer-profile-avatar">${avatar}</div>
+                    <div class="reviewer-account-identity">
+                        <p class="account-eyebrow">CINEMAX MEMBER</p>
+                        <h2 id="reviewer-profile-name">${escapeHTML(name || "CineMax member")}</h2>
+                        <p class="reviewer-profile-plan">${escapeHTML(plan || "CineMax member")}</p>
+                    </div>
+                </div>
+                ${showFavoriteGenres ? `<section class="reviewer-account-section"><h3>Favorite Genres</h3><div class="account-genre-list">${genreChips(favoriteGenres)}</div></section>` : ""}
+                <section class="reviewer-account-section"><h3>Most Watched Genres</h3><div class="account-genre-list">${genreChips(mostWatchedGenres)}</div></section>
+                ${collectionMarkup ? `<section class="reviewer-account-section"><h3>My Collections</h3><div class="reviewer-public-collections">${collectionMarkup}</div></section>` : ""}
+            </section>`;
+        overlay.querySelector(".reviewer-profile-close")?.focus();
+    } catch (error) {
+        overlay.querySelector(".reviewer-profile-card").innerHTML = `<button type="button" class="reviewer-profile-close" data-reviewer-profile-close aria-label="Close profile">&times;</button><p role="alert">${escapeHTML(error.message)}</p>`;
+    }
+}
+
+document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+    const profileTrigger = event.target.closest("[data-reviewer-profile]");
+    if (profileTrigger) {
+        openReviewerProfile(profileTrigger.dataset.reviewerProfile);
+        return;
+    }
+    if (event.target.closest("[data-reviewer-profile-close]")) {
+        document.getElementById("reviewer-profile-dialog")?.remove();
+    }
+});
+
 function paintMovieReviews(section, data, movieId, kind) {
     if (!section?.isConnected) return;
 
@@ -1137,7 +1409,12 @@ function paintMovieReviews(section, data, movieId, kind) {
     }
 
     if (formContainer) {
-        formContainer.innerHTML = renderReviewForm(movieId, kind, ownReview);
+        formContainer.innerHTML = renderReviewForm(
+            movieId,
+            kind,
+            ownReview,
+            data.can_review === true
+        );
     }
 
     if (list) {
@@ -1246,8 +1523,11 @@ async function saveMovieReview(form) {
 
         if (data.csrf_token) reviewCsrfToken = data.csrf_token;
 
-        // Posting/updating a review also updates the existing personal rating.
+        // Keep the personal rating in sync with the rating attached to this review.
         savePersonalRating(movieId, rating);
+        savePersonalRatingToServer(movieId, rating).catch(error => {
+            console.error("Review saved, but its personal rating did not sync:", error);
+        });
         const movie = getMovie(movieId);
         const personalSection = document.querySelector(
             ".personal-rating-section"
@@ -1326,6 +1606,50 @@ document.addEventListener("submit", event => {
 let youtubeApiPromise = null;
 let trailerPlayer = null;
 let trailerMountId = 0;
+let trailerProgressTimer = null;
+let currentTrailerMovie = null;
+const trackedTrailerMovies = new Set();
+
+function trackTrailerWatch(movieId, genres) {
+    if (!movieId || trackedTrailerMovies.has(String(movieId)) || !["basic", "plus", "ultimate"].includes(accountPlan)) return;
+    trackedTrailerMovies.add(String(movieId));
+    fetch("watched_genres_api.php", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ movie_id: String(movieId), genres })
+    }).then(response => response.json()).then(data => {
+        if (Array.isArray(data.top_genres) && accountProfile) {
+            accountProfile.dataset.mostWatchedGenres = JSON.stringify(data.top_genres);
+            renderForYouRecommendations();
+        }
+    }).catch(error => console.warn("Unable to update watched genre preferences:", error));
+}
+
+function saveContinueWatching(movie, progress = 1) {
+    if (!movie?.id) return;
+    const key = continueHistoryKey();
+    try {
+        const items = readContinueHistory();
+        const normalized = {
+            id: String(movie.id),
+            title: String(movie.title || "Untitled"),
+            poster: String(movie.poster || ""),
+            backdrop: String(movie.backdrop || ""),
+            backdropSmall: String(movie.backdropSmall || movie.backdrop || movie.poster || ""),
+            year: String(movie.year || ""),
+            rating: Number(movie.rating || 0),
+            genres: Array.isArray(movie.genres) ? movie.genres : [],
+            mediaType: movie.mediaType || "movie"
+        };
+        const next = [{ movie: normalized, progress: Math.max(1, Math.min(99, Number(progress) || 1)), updatedAt: Date.now() },
+            ...items.filter(item => String(item?.movie?.id) !== normalized.id)].slice(0, 12);
+        localStorage.setItem(key, JSON.stringify(next));
+        renderContinueWatching();
+    } catch (error) {
+        console.warn("Unable to save Continue Watching:", error);
+    }
+}
 
 function loadYouTubeApi() {
     if (window.YT && typeof window.YT.Player === "function") {
@@ -1430,6 +1754,9 @@ function destroyTrailerPlayer() {
     }
 
     trailerPlayer = null;
+    if (trailerProgressTimer) clearInterval(trailerProgressTimer);
+    trailerProgressTimer = null;
+    currentTrailerMovie = null;
 }
 
 function showPosterFallback(media, panel, fallbackHTML, note = "") {
@@ -1440,7 +1767,7 @@ function showPosterFallback(media, panel, fallbackHTML, note = "") {
     }`;
 }
 
-async function mountTrailer({ media, panel, candidates, fallbackHTML, title }) {
+async function mountTrailer({ media, panel, candidates, fallbackHTML, title, movieId, genres, movie }) {
     destroyTrailerPlayer();
 
     const mountId = trailerMountId;
@@ -1502,6 +1829,25 @@ async function mountTrailer({ media, panel, candidates, fallbackHTML, title }) {
         videoId: candidates[0].key,
         playerVars,
         events: {
+            onStateChange: event => {
+                if (event.data === YT.PlayerState.PLAYING) {
+                    trackTrailerWatch(movieId, genres);
+                    currentTrailerMovie = movie;
+                    saveContinueWatching(movie, trailerPlayer?.getCurrentTime() / (trailerPlayer?.getDuration() || 1) * 100);
+                    if (trailerProgressTimer) clearInterval(trailerProgressTimer);
+                    trailerProgressTimer = setInterval(() => {
+                        if (currentTrailerMovie && trailerPlayer?.getPlayerState() === YT.PlayerState.PLAYING) {
+                            saveContinueWatching(currentTrailerMovie, trailerPlayer.getCurrentTime() / (trailerPlayer.getDuration() || 1) * 100);
+                        }
+                    }, 5000);
+                } else if ([YT.PlayerState.PAUSED, YT.PlayerState.ENDED].includes(event.data)) {
+                    if (trailerProgressTimer) clearInterval(trailerProgressTimer);
+                    trailerProgressTimer = null;
+                    if (currentTrailerMovie && trailerPlayer) {
+                        saveContinueWatching(currentTrailerMovie, trailerPlayer.getCurrentTime() / (trailerPlayer.getDuration() || 1) * 100);
+                    }
+                }
+            },
             onError: () => {
                 if (isStale()) return;
 
@@ -1567,7 +1913,12 @@ function renderMovieDetails(movie, details) {
         panel,
         candidates: trailerCandidates,
         fallbackHTML: posterMarkup,
-        title: details.title || movie.title
+        title: details.title || movie.title,
+        movieId: movie.id,
+        movie,
+        genres: Array.isArray(details.genres) && details.genres.length
+            ? details.genres.map(genre => typeof genre === "string" ? genre : genre.name).filter(Boolean)
+            : (movie.genres || [])
     });
 
     const director = (details.credits?.crew || [])
@@ -1663,7 +2014,7 @@ function renderMovieDetails(movie, details) {
                 movie.mediaType === "tv" ? "tv" : "movie"
             )}
 
-            ${renderRecommendations(details.recommendations?.results)}
+            ${renderRecommendations(getGenreBasedRecommendations(movie, details))}
         </div>
     `;
 
@@ -2507,6 +2858,24 @@ async function renderContinueWatching() {
 
     if (!container) return;
 
+    let watchedItems = [];
+    try {
+        const savedItems = readContinueHistory();
+        if (Array.isArray(savedItems)) {
+            watchedItems = savedItems
+                .filter(item => item && item.movie && item.movie.id)
+                .sort((first, second) => Number(second.updatedAt || 0) - Number(first.updatedAt || 0))
+                .map(item => ({ movie: item.movie, progress: item.progress || 1 }));
+        }
+    } catch {
+        watchedItems = [];
+    }
+
+    if (watchedItems.length) {
+        paintContinueWatching(container, watchedItems);
+        return;
+    }
+
     const available = continueWatching
         .map(item => {
             const movie = localCatalogMovies.find(candidate =>
@@ -2601,6 +2970,7 @@ function renderWatchlist() {
 
 document.addEventListener("watchlist:change", () => {
     renderWatchlist();
+    renderForYouRecommendations();
 
     const modalButton = document.querySelector(".modal-watch");
     if (modalButton?.dataset.movieId) {
@@ -2908,7 +3278,9 @@ document.addEventListener("click", event => {
 
 document.addEventListener("keydown", event => {
     if (event.key === "Escape") {
-        if (document.querySelector(".hero-trailer-overlay")) {
+        if (document.getElementById("reviewer-profile-dialog")) {
+            document.getElementById("reviewer-profile-dialog").remove();
+        } else if (document.querySelector(".hero-trailer-overlay")) {
             closeHeroTrailer();
         } else {
             closeModal();
@@ -3136,6 +3508,7 @@ async function loadMoviesCatalog() {
         renderBackdropRow("comedy-movies",
             movies.filter(movie => movie.genres.some(genre => String(genre).toLowerCase() === "comedy")),
             "No comedy movies have been added to the CineMax Collection yet.");
+        renderContinueWatching();
         refreshIcons();
     } catch (error) {
         console.error("Unable to load movie collection rows:", error);
@@ -3191,6 +3564,7 @@ document.addEventListener("click", event => {
 /* INITIALIZE PAGE */
 
 renderWatchlist();
+renderContinueWatching();
 if (!adminMode) {
     loadWatchlist().catch(error => {
         console.error("Unable to load the account watchlist:", error);

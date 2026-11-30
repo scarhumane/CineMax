@@ -282,6 +282,16 @@ if ($action === "add") {
     }
 
     if (!$exists) {
+        $watchlistLimit = current_user_watchlist_limit();
+        if ($watchlistLimit !== null && count($current) >= $watchlistLimit) {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+            watchlist_send_json([
+                "error" => current_user_plan()
+                    . " watchlists can hold up to {$watchlistLimit} movies. Remove a movie before adding another."
+            ], 403);
+        }
+
         $current[] = $movie;
     }
 } elseif ($action === "remove") {

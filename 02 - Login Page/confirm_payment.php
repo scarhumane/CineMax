@@ -105,6 +105,7 @@ if (
 // 6. FIND THE LOGGED-IN USER
 $loggedInEmail = strtolower(trim($_SESSION["email"]));
 $userFound = false;
+$profileAfterPlanChange = [];
 
 foreach ($data["users"] as &$user) {
 
@@ -117,6 +118,7 @@ foreach ($data["users"] as &$user) {
         $user["subscription_plan"] = $plan;
         $user["billing_period"] = $billingPeriod;
         $user["subscription_status"] = "active";
+        $profileAfterPlanChange = $user;
 
         // Save payment information for paid plans only
         if (!$isFreePlan) {
@@ -174,6 +176,19 @@ $_SESSION["subscription_plan"] = $plan;
 $_SESSION["billing_period"] = $billingPeriod;
 $_SESSION["subscription_status"] = "active";
 $_SESSION["has_subscription"] = true;
+
+$normalizedPlan = strtolower(preg_replace('/[^a-z]/', '', $plan));
+if (in_array($normalizedPlan, ["basic", "cinemaxbasic"], true)) {
+    $_SESSION["display_name"] = (string) ($_SESSION["username"] ?? "User");
+    $_SESSION["profile_photo"] = "";
+    $_SESSION["favorite_genres"] = [];
+} else {
+    $_SESSION["display_name"] = (string) ($profileAfterPlanChange["display_name"] ?? $_SESSION["username"] ?? "User");
+    $_SESSION["profile_photo"] = (string) ($profileAfterPlanChange["profile_photo"] ?? "");
+    $_SESSION["favorite_genres"] = is_array($profileAfterPlanChange["favorite_genres"] ?? null)
+        ? $profileAfterPlanChange["favorite_genres"]
+        : [];
+}
 
 // Clear pending checkout information
 unset($_SESSION["pending_plan"]);
