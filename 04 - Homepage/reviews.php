@@ -1,262 +1,356 @@
 <?php
 
-session_start();
+declare(strict_types=1);
 
-header("Content-Type: application/json; charset=UTF-8");
+require_once __DIR__ . "/functions.php";
 
-if (
-    !isset($_SESSION["logged_in"]) ||
-    $_SESSION["logged_in"] !== true
-) {
-    http_response_code(401);
-    echo json_encode(["error" => "Please log in to access reviews."]);
-    exit;
-}
+start_session();
 
-$username = $_SESSION["username"] ?? "";
+const REVIEW_DIR = __DIR__ . "/reviews.json";
+const MAX_REVIEWS_PER_TITLE = 500;
+const MAX_TEXT = 1500;
+const MIN_TEXT = 3;
 
-if ($username === "") {
-    http_response_code(401);
-    echo json_encode(["error" => "Your account could not be identified."]);
-    exit;
-}
+header("Content-Type: application/json; charset=utf-8");
+header("Cache-Control: no-store");
+header("X-Content-Type-Options: nosniff");
 
-$file = __DIR__ . "/../03 - Data/reviews.json";
-
-function respond(array $data, int $status = 200): void
+function respond(array $payload, int $status = 200): never
 {
     http_response_code($status);
-    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    echo json_encode(
+        $payload,
+        JSON_UNESCAPED_SLASHES
+            | JSON_UNESCAPED_UNICODE
+            | JSON_INVALID_UTF8_SUBSTITUTE
+    );
     exit;
 }
 
-function readReviews($handle): array
+function requireReviewAccount(): array
 {
-    rewind($handle);
-
-    $contents = stream_get_contents($handle);
-    $data = json_decode($contents ?: '{"reviews":[]}', true);
-
-    return is_array($data) && isset($data["reviews"]) && is_array($data["reviews"])
-        ? $data["reviews"]
-        : [];
-}
-
-function getReviewFile(string $file)
-{
-    $directory = dirname($file);
-
-    if (!is_dir($directory)) {
-        return false;
+    if (($_SESSION["logged_in"] ?? false) !== true) {
+        respond(["error" => "Please sign in to access CineMax reviews."], 401);
     }
 
-    if (!file_exists($file)) {
-        file_put_contents($file, '{"reviews":[]}', LOCK_EX);
+    $username = $_SESSION["username"] ?? null;
+
+    if (!is_string($username) || trim($username) === "") {
+        respond(["error" => "Your account session is incomplete. Please sign in again."], 401);
     }
 
-    return fopen($file, "c+");
+    $userKey = hash("sha256", strtolower(trim($username)));
+    $displayName = current_user_name();
+
+    return [$userKey, $displayName];
 }
 
-function sendReviews(array $reviews, int $movieId, string $username): void
+function ensureStorage(): void
 {
-    $movieReviews = array_values(array_filter(
-        $reviews,
-        fn($review) =>
-            (int)($review["movie_id"] ?? 0) === $movieId
-    ));
+    if (!is_dir(REVIEW_DIR) && !@mkdir(REVIEW_DIR, 0755, true) && !is_dir(REVIEW_DIR)) {
+        error_log("reviews.php: cannot create " . REVIEW_DIR);
+        respond(["error" => "Reviews storage is unavailable."], 500);
+    }
 
-    usort(
-        $movieReviews,
-        fn($a, $b) =>
-            strcmp($b["updated_at"] ?? "", $a["updated_at"] ?? "")
-    );
+    $htaccess = REVIEW_DIR . "/.htaccess";
 
-    $ownReview = null;
+    if (!is_file($htaccess)) {
+        @file_put_contents(
+            $htaccess,
+            "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n"
+            . "<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n"
+        );
+    }
+}
 
-    foreach ($movieReviews as $review) {
-        if (($review["username"] ?? "") === $username) {
-            $ownReview = $review;
-            break;
+function parseTitle(mixed $kind, mixed $id): array
+{
+    $kind = is_string($kind) ? $kind : "movie";
+    $id = filter_var($id, FILTER_VALIDATE_INT);
+
+    if (!in_array($kind, ["movie", "tv"], true) || $id === false || $id < 1 || $id > 99999999) {
+        respond(["error" => "A valid movie or TV ID is required."], 400);
+    }
+
+    return [$kind, $id];
+}
+
+function storePath(string $kind, int $id): string
+{
+    return REVIEW_DIR . "/{$kind}_{$id}.json";
+}
+
+function decodeList(string|false $raw): array
+{
+    if ($raw === false || trim($raw) === "") {
+        return [];
+    }
+
+    $list = json_decode($raw, true);
+    return is_array($list) ? $list : [];
+}
+
+function readReviews(string $path): array
+{
+    if (!is_file($path)) {
+        return [];
+    }
+
+    $handle = @fopen($path, "rb");
+    if ($handle === false) {
+        respond(["error" => "Unable to read reviews."], 500);
+    }
+
+    try {
+        if (!flock($handle, LOCK_SH)) {
+            respond(["error" => "Unable to read reviews."], 500);
         }
-    }
-
-    respond([
-        "success" => true,
-        "reviews" => $movieReviews,
-        "own_review" => $ownReview,
-        "review_count" => count($movieReviews)
-    ]);
-}
-
-$method = $_SERVER["REQUEST_METHOD"];
-
-if ($method === "GET") {
-    $movieId = filter_input(INPUT_GET, "movie_id", FILTER_VALIDATE_INT);
-
-    if (!$movieId || $movieId <= 0) {
-        respond(["error" => "A valid movie ID is required."], 400);
-    }
-
-    $handle = getReviewFile($file);
-
-    if (!$handle) {
-        respond(["error" => "Could not access the reviews file."], 500);
-    }
-
-    flock($handle, LOCK_SH);
-    $reviews = readReviews($handle);
-    flock($handle, LOCK_UN);
-    fclose($handle);
-
-    sendReviews($reviews, $movieId, $username);
-}
-
-if ($method === "POST" || $method === "DELETE") {
-    $input = json_decode(file_get_contents("php://input"), true);
-
-    if (!is_array($input)) {
-        respond(["error" => "Invalid request data."], 400);
-    }
-
-    $movieId = filter_var(
-        $input["movie_id"] ?? null,
-        FILTER_VALIDATE_INT
-    );
-
-    if (!$movieId || $movieId <= 0) {
-        respond(["error" => "A valid movie ID is required."], 400);
-    }
-
-    $handle = getReviewFile($file);
-
-    if (!$handle) {
-        respond(["error" => "Could not access the reviews file."], 500);
-    }
-
-    if (!flock($handle, LOCK_EX)) {
+        $list = decodeList(stream_get_contents($handle));
+        flock($handle, LOCK_UN);
+        return $list;
+    } finally {
         fclose($handle);
-        respond(["error" => "Could not lock the reviews file."], 500);
+    }
+}
+
+function mutateReviews(string $path, callable $change): array
+{
+    $handle = @fopen($path, "c+");
+
+    if ($handle === false) {
+        respond(["error" => "Unable to save your review."], 500);
     }
 
-    $reviews = readReviews($handle);
+    try {
+        if (!flock($handle, LOCK_EX)) {
+            respond(["error" => "Unable to save your review."], 500);
+        }
 
-    if ($method === "POST") {
-        $rating = filter_var(
-            $input["rating"] ?? null,
-            FILTER_VALIDATE_FLOAT
+        rewind($handle);
+        $list = $change(decodeList(stream_get_contents($handle)));
+        $json = json_encode(
+            $list,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
         );
 
-        $title = trim($input["title"] ?? "");
-        $content = trim($input["review"] ?? "");
-
-        if (
-            $rating === false ||
-            $rating < 0.5 ||
-            $rating > 5 ||
-            fmod((float)$rating, 0.5) !== 0.0
-        ) {
-            flock($handle, LOCK_UN);
-            fclose($handle);
-            respond(["error" => "Choose a rating from 0.5 to 5 stars."], 400);
+        if ($json === false || !ftruncate($handle, 0)) {
+            respond(["error" => "Unable to save your review."], 500);
         }
 
-        if (mb_strlen($title) < 3 || mb_strlen($title) > 80) {
-            flock($handle, LOCK_UN);
-            fclose($handle);
-            respond(["error" => "The review title must be 3–80 characters."], 400);
+        rewind($handle);
+        if (fwrite($handle, $json) === false) {
+            respond(["error" => "Unable to save your review."], 500);
         }
 
-        if (mb_strlen($content) < 10 || mb_strlen($content) > 2000) {
-            flock($handle, LOCK_UN);
-            fclose($handle);
-            respond(["error" => "Your review must be 10–2,000 characters."], 400);
+        fflush($handle);
+        flock($handle, LOCK_UN);
+        return $list;
+    } finally {
+        fclose($handle);
+    }
+}
+
+function publicView(array $list, string $userKey, string $csrfToken): array
+{
+    $list = array_values(array_filter($list, static fn($review) =>
+        is_array($review) && isset($review["user_key"], $review["id"])
+    ));
+
+    usort($list, static fn($a, $b) =>
+        strcmp((string)($b["created"] ?? ""), (string)($a["created"] ?? ""))
+    );
+
+    $out = [];
+    $sum = 0;
+    $ownReview = null;
+
+    foreach ($list as $review) {
+        $rating = (int)($review["rating"] ?? 0);
+        $sum += $rating;
+
+        $item = [
+            "id" => (string)$review["id"],
+            "name" => (string)($review["name"] ?? "CineMax member"),
+            "rating" => $rating,
+            "text" => (string)($review["text"] ?? ""),
+            "created" => (string)($review["created"] ?? ""),
+            "mine" => hash_equals($userKey, (string)$review["user_key"]),
+        ];
+
+        if ($item["mine"]) {
+            $ownReview = $item;
         }
 
-        $existingIndex = null;
+        $out[] = $item;
+    }
 
-        foreach ($reviews as $index => $review) {
-            if (
-                (int)($review["movie_id"] ?? 0) === $movieId &&
-                ($review["username"] ?? "") === $username
-            ) {
-                $existingIndex = $index;
-                break;
-            }
-        }
+    return [
+        "reviews" => $out,
+        "own_review" => $ownReview,
+        "count" => count($out),
+        "average" => count($out) ? round($sum / count($out), 1) : 0,
+        "csrf_token" => $csrfToken,
+    ];
+}
 
-        $now = date("c");
+function cleanReviewText(string $value): string
+{
+    if (!mb_check_encoding($value, "UTF-8")) {
+        return "";
+    }
 
-        if ($existingIndex !== null) {
-            $reviews[$existingIndex]["rating"] = (float)$rating;
-            $reviews[$existingIndex]["title"] = $title;
-            $reviews[$existingIndex]["review"] = $content;
-            $reviews[$existingIndex]["updated_at"] = $now;
-        } else {
-            $reviews[] = [
-                "id" => bin2hex(random_bytes(16)),
-                "movie_id" => $movieId,
-                "username" => $username,
-                "rating" => (float)$rating,
-                "title" => $title,
-                "review" => $content,
-                "created_at" => $now,
-                "updated_at" => $now
-            ];
+    $value = str_replace(["\r\n", "\r"], "\n", $value);
+    $value = preg_replace('/[^\P{C}\n]+/u', "", $value) ?? "";
+    $value = preg_replace("/\n{3,}/", "\n\n", $value) ?? $value;
+
+    return trim($value);
+}
+
+function csrfToken(): string
+{
+    if (!isset($_SESSION["reviews_csrf_token"]) || !is_string($_SESSION["reviews_csrf_token"])) {
+        $_SESSION["reviews_csrf_token"] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION["reviews_csrf_token"];
+}
+
+function verifyWriteRequest(): void
+{
+    $origin = $_SERVER["HTTP_ORIGIN"] ?? "";
+
+    if ($origin !== "") {
+        $originHost = strtolower((string)parse_url($origin, PHP_URL_HOST));
+        $selfHost = strtolower((string)parse_url("//" . ($_SERVER["HTTP_HOST"] ?? ""), PHP_URL_HOST));
+
+        if ($originHost === "" || $originHost !== $selfHost) {
+            respond(["error" => "Cross-origin requests are not allowed."], 403);
         }
     }
 
-    if ($method === "DELETE") {
-        $reviewId = $input["review_id"] ?? "";
+    $provided = $_SERVER["HTTP_X_CSRF_TOKEN"] ?? "";
+    $expected = csrfToken();
 
-        if (!is_string($reviewId) || $reviewId === "") {
-            flock($handle, LOCK_UN);
-            fclose($handle);
-            respond(["error" => "A review ID is required."], 400);
-        }
+    if (!is_string($provided) || !hash_equals($expected, $provided)) {
+        respond(["error" => "Your session security token expired. Refresh the page and try again."], 403);
+    }
 
-        $found = false;
+    if (stripos((string)($_SERVER["CONTENT_TYPE"] ?? ""), "application/json") !== 0) {
+        respond(["error" => "Content-Type must be application/json."], 415);
+    }
+}
 
-        foreach ($reviews as $index => $review) {
-            if (
-                ($review["id"] ?? "") === $reviewId &&
-                (int)($review["movie_id"] ?? 0) === $movieId &&
-                ($review["username"] ?? "") === $username
-            ) {
-                unset($reviews[$index]);
-                $found = true;
-                break;
+function readJsonBody(): array
+{
+    $raw = file_get_contents("php://input", false, null, 0, 20000);
+    $input = json_decode($raw === false ? "" : $raw, true);
+
+    if (!is_array($input)) {
+        respond(["error" => "Invalid request."], 400);
+    }
+
+    return $input;
+}
+
+[$userKey, $displayName] = requireReviewAccount();
+$method = $_SERVER["REQUEST_METHOD"] ?? "GET";
+
+if ($method === "GET") {
+    [$kind, $id] = parseTitle($_GET["kind"] ?? "movie", $_GET["movie_id"] ?? "");
+    ensureStorage();
+    respond(publicView(readReviews(storePath($kind, $id)), $userKey, csrfToken()));
+}
+
+if (!in_array($method, ["POST", "DELETE"], true)) {
+    header("Allow: GET, POST, DELETE");
+    respond(["error" => "Method not allowed."], 405);
+}
+
+verifyWriteRequest();
+$input = readJsonBody();
+[$kind, $id] = parseTitle($input["kind"] ?? "movie", $input["movie_id"] ?? "");
+ensureStorage();
+$path = storePath($kind, $id);
+
+if ($method === "POST") {
+    $rating = filter_var($input["rating"] ?? null, FILTER_VALIDATE_INT);
+
+    if ($rating === false || $rating < 1 || $rating > 5) {
+        respond(["error" => "Please choose a rating from 1 to 5 stars."], 400);
+    }
+
+    $text = cleanReviewText(is_string($input["text"] ?? null) ? $input["text"] : "");
+    $length = mb_strlen($text);
+
+    if ($length < MIN_TEXT || $length > MAX_TEXT) {
+        respond(["error" => "Reviews must be " . MIN_TEXT . " to " . MAX_TEXT . " characters."], 400);
+    }
+
+    $list = mutateReviews(
+        $path,
+        static function (array $list) use ($userKey, $displayName, $rating, $text): array {
+            $now = gmdate("c");
+            $found = false;
+
+            foreach ($list as &$review) {
+                if (($review["user_key"] ?? null) === $userKey) {
+                    $review["name"] = $displayName;
+                    $review["rating"] = $rating;
+                    $review["text"] = $text;
+                    $review["created"] = $now;
+                    $found = true;
+                    break;
+                }
             }
+            unset($review);
+
+            if (!$found) {
+                $list[] = [
+                    "id" => bin2hex(random_bytes(8)),
+                    "user_key" => $userKey,
+                    "name" => $displayName,
+                    "rating" => $rating,
+                    "text" => $text,
+                    "created" => $now,
+                ];
+            }
+
+            if (count($list) > MAX_REVIEWS_PER_TITLE) {
+                $list = array_slice($list, -MAX_REVIEWS_PER_TITLE);
+            }
+
+            return $list;
+        }
+    );
+
+    respond(publicView($list, $userKey, csrfToken()));
+}
+
+$reviewId = $input["review_id"] ?? "";
+if (!is_string($reviewId) || !preg_match('/^[a-f0-9]{16}$/', $reviewId)) {
+    respond(["error" => "A valid review ID is required."], 400);
+}
+
+$list = mutateReviews(
+    $path,
+    static function (array $list) use ($userKey, $reviewId): array {
+        $found = false;
+        $updated = [];
+
+        foreach ($list as $review) {
+            if (($review["id"] ?? null) === $reviewId && ($review["user_key"] ?? null) === $userKey) {
+                $found = true;
+                continue;
+            }
+            $updated[] = $review;
         }
 
         if (!$found) {
-            flock($handle, LOCK_UN);
-            fclose($handle);
-            respond(["error" => "Review not found or you do not own it."], 404);
+            respond(["error" => "Review not found or you do not have permission to delete it."], 404);
         }
 
-        $reviews = array_values($reviews);
+        return $updated;
     }
+);
 
-    $output = json_encode(
-        ["reviews" => $reviews],
-        JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
-    );
-
-    rewind($handle);
-    ftruncate($handle, 0);
-
-    $written = fwrite($handle, $output);
-    fflush($handle);
-
-    flock($handle, LOCK_UN);
-    fclose($handle);
-
-    if ($written === false) {
-        respond(["error" => "Could not save your review."], 500);
-    }
-
-    sendReviews($reviews, $movieId, $username);
-}
-
-header("Allow: GET, POST, DELETE");
-respond(["error" => "Method not allowed."], 405);
+respond(publicView($list, $userKey, csrfToken()));

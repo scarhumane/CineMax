@@ -1,0 +1,7 @@
+# Keep the data files (users, movies, activity log) from being opened in a browser.
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Deny from all
+</IfModule>

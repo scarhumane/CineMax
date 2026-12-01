@@ -7,13 +7,15 @@
 
     <title>CineMax — People</title>
 
-    <link rel="stylesheet" href="homepage.css">
+    <link rel="stylesheet" href="homepage.css?v=people-20261122">
 
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="people.js" defer></script>
+    <script src="movie_modal.js" defer></script>
+    <script src="people.js?v=20261201" defer></script>
+    <script src="profile_menu.js" defer></script>
 </head>
 
-<body>
+<body class="people-page">
 
     <div class="homepage-container">
 
@@ -26,25 +28,27 @@
 
             <nav class="homepage-nav">
                 <a href="homepage.php">Home</a>
-                <a href="homepage.php#movies">Movies</a>
+                <a href="movies.php">Movies</a>
                 <a href="genres.php">Genres</a>
                 <a href="people.php" class="active">People</a>
-                <a href="homepage.php#watchlist">Watchlist</a>
+                <a href="watchlist.php">Watchlist</a>
             </nav>
 
             <div class="header-right">
 
-                <div class="profile-container">
+                <div class="search-container">
+                    <i data-lucide="search"></i>
 
-                    <div class="profile-avatar" aria-hidden="true">
-                        {{profile_initial}}
-                    </div>
-
-                    <span class="profile-name">
-                        {{profile_name}}
-                    </span>
-
+                    <input
+                        type="search"
+                        id="people-search"
+                        placeholder="Search actors and directors..."
+                        autocomplete="off"
+                        aria-label="Search people by name"
+                    >
                 </div>
+
+                {{profile_menu}}
 
             </div>
 
@@ -56,61 +60,47 @@
 
             <section class="content-section" id="people">
 
-                <!-- PAGE HEADER -->
-                <div class="section-header">
-
-                    <h1>Discover People</h1>
-
-
-                    <!-- SEARCH AND FILTERS -->
-                    <div class="people-controls">
-
-                        <label class="people-search">
-
-                            <i data-lucide="search"></i>
-
-                            <input
-                                type="search"
-                                id="people-search"
-                                placeholder="Search actors and directors..."
-                                autocomplete="off"
-                                aria-label="Search people by name"
-                            >
-
-                        </label>
+                <!-- PAGE INTRO -->
+                <div class="section-header people-intro">
+                    <span class="people-eyebrow">Browse by people</span>
+                    <h1>Explore Cast <em>&amp; Directors</em></h1>
+                    <p>Discover movies through the people behind the stage.</p>
+                </div>
 
 
-                        <!-- ROLE FILTERS -->
-                        <div class="people-filters">
+                <!-- TOOLBAR: count + role filters -->
+                <div class="people-toolbar">
 
-                            <button
-                                type="button"
-                                class="filter-button active"
-                                data-role="all"
-                                aria-pressed="true"
-                            >
-                                All
-                            </button>
+                    <span class="people-count" id="people-count" aria-live="polite"></span>
 
-                            <button
-                                type="button"
-                                class="filter-button"
-                                data-role="actor"
-                                aria-pressed="false"
-                            >
-                                Actors
-                            </button>
+                    <div class="people-filters">
 
-                            <button
-                                type="button"
-                                class="filter-button"
-                                data-role="director"
-                                aria-pressed="false"
-                            >
-                                Directors
-                            </button>
+                        <button
+                            type="button"
+                            class="filter-button active"
+                            data-role="all"
+                            aria-pressed="true"
+                        >
+                            All
+                        </button>
 
-                        </div>
+                        <button
+                            type="button"
+                            class="filter-button"
+                            data-role="actor"
+                            aria-pressed="false"
+                        >
+                            Actors
+                        </button>
+
+                        <button
+                            type="button"
+                            class="filter-button"
+                            data-role="director"
+                            aria-pressed="false"
+                        >
+                            Directors
+                        </button>
 
                     </div>
 
@@ -182,7 +172,6 @@
     </div>
 
 
-    <!-- INITIALIZE LUCIDE ICONS -->
     <script>
         if (typeof lucide !== "undefined") {
             lucide.createIcons();
