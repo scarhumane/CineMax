@@ -2,6 +2,7 @@
 
 require_once __DIR__ . "/../04 - Homepage/functions.php";
 require_once __DIR__ . "/tmdb_api.php";
+require_once __DIR__ . "/admin_auth.php";
 
 start_session();
 

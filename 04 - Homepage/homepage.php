@@ -18,8 +18,11 @@ if (
 }
 
 if (
-    !isset($_SESSION["subscription_plan"]) ||
-    empty($_SESSION["subscription_plan"])
+    !session_is_admin() &&
+    (
+        !isset($_SESSION["subscription_plan"]) ||
+        empty($_SESSION["subscription_plan"])
+    )
 ) {
     header("Location: ../02 - Login Page/subscription_page.html");
     exit;

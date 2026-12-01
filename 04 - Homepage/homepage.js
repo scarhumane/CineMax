@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const adminMode = $("movie-catalog")?.dataset.adminMode === "true";
+let continueServerItems = [];
 
 function continueHistoryKey() {
     const menu = document.querySelector(".profile-menu");
@@ -1673,10 +1674,39 @@ function saveContinueWatching(movie, progress = 1) {
         const next = [{ movie: normalized, progress: Math.max(1, Math.min(99, Number(progress) || 1)), updatedAt: Date.now() },
             ...items.filter(item => String(item?.movie?.id) !== normalized.id)].slice(0, 12);
         localStorage.setItem(key, JSON.stringify(next));
-        renderContinueWatching();
     } catch (error) {
         console.warn("Unable to save Continue Watching:", error);
     }
+
+    const videoKey = String(movie.youtube_url || "").match(/\/embed\/([A-Za-z0-9_-]{6,20})/)?.[1]
+        || trailerPlayer?.getVideoData?.().video_id
+        || "";
+    const duration = Number(trailerPlayer?.getDuration?.() || 0);
+    const position = duration * Math.max(0, Math.min(100, Number(progress) || 0)) / 100;
+    if (!videoKey || duration <= 0) return;
+
+    fetch("continue_watching_api.php", {
+        method: "POST",
+        credentials: "same-origin",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            action: "save",
+            movie: {
+                id: String(movie.id),
+                title: String(movie.title || "Untitled"),
+                year: String(movie.year || ""),
+                poster: String(movie.poster || ""),
+                backdrop: String(movie.backdrop || ""),
+                videoKey,
+                position,
+                duration,
+                mediaType: movie.mediaType || "movie"
+            }
+        })
+    }).then(response => response.json()).then(data => {
+        if (Array.isArray(data.items)) paintContinueServerItems(data.items);
+    }).catch(error => console.warn("Unable to sync Continue Watching:", error));
 }
 
 function loadYouTubeApi() {
@@ -2881,10 +2911,67 @@ function paintContinueWatching(container, items) {
     ).join("");
 }
 
+function paintContinueServerItems(items) {
+    continueServerItems = items;
+    const container = $("continue-movies");
+    if (!container) return;
+    const watchedItems = items.map(item => {
+        const knownMovie = getMovie(item.id) || {};
+        const movie = {
+            ...knownMovie,
+            id: String(item.id),
+            title: item.title || knownMovie.title || "Untitled",
+            year: item.year || knownMovie.year || "",
+            poster: item.poster || knownMovie.poster || "",
+            backdrop: item.backdrop || knownMovie.backdrop || "",
+            backdropSmall: item.backdrop || knownMovie.backdrop || knownMovie.poster || ""
+        };
+        const duration = Number(item.duration) || 0;
+        const progress = duration > 0
+            ? Math.max(1, Math.min(99, Math.round(Number(item.position || 0) / duration * 100)))
+            : 1;
+        return { movie, progress, updatedAt: Date.parse(item.updated_at || "") || 0 };
+    }).sort((a, b) => b.updatedAt - a.updatedAt);
+
+    try {
+        localStorage.setItem(continueHistoryKey(), JSON.stringify(watchedItems.map(item => ({
+            movie: item.movie,
+            progress: item.progress,
+            updatedAt: item.updatedAt
+        }))));
+    } catch {}
+
+    if (watchedItems.length) {
+        paintContinueWatching(container, watchedItems);
+    } else {
+        const available = continueWatching.map(item => {
+            const movie = localCatalogMovies.find(candidate =>
+                candidate.title.toLowerCase() === item.title.toLowerCase()
+            );
+            return movie ? { movie, progress: item.progress } : null;
+        }).filter(Boolean);
+        paintContinueWatching(container, available);
+    }
+}
+
 async function renderContinueWatching() {
     const container = $("continue-movies");
 
     if (!container) return;
+
+    try {
+        const response = await fetch("continue_watching_api.php", {
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+        const data = await response.json();
+        if (response.ok && Array.isArray(data.items)) {
+            paintContinueServerItems(data.items);
+            return;
+        }
+    } catch (error) {
+        console.warn("Unable to load Continue Watching from the account:", error);
+    }
 
     let watchedItems = [];
     try {

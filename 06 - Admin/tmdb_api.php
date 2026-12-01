@@ -2,7 +2,7 @@
 
 function tmdb_admin_api_key(): string
 {
-    $apiKey = getenv("c001baa8cde60365287ae769c5fd55d6");
+    $apiKey = getenv("TMDB_API_KEY");
     if (!is_string($apiKey) || trim($apiKey) === "") {
         $apiKey = $_ENV["TMDB_API_KEY"] ?? $_SERVER["TMDB_API_KEY"] ?? null;
     }
@@ -13,6 +13,8 @@ function tmdb_admin_api_key(): string
             $configuredKey = require $configPath;
             if (is_string($configuredKey)) {
                 $apiKey = $configuredKey;
+            } elseif (defined("TMDB_API_KEY")) {
+                $apiKey = TMDB_API_KEY;
             }
         }
     }

@@ -2,6 +2,8 @@
 
 require_once __DIR__ . "/../04 - Homepage/functions.php";
 require_once __DIR__ . "/../04 - Homepage/movie_ratings_store.php";
+require_once __DIR__ . "/admin_auth.php";
+require_once __DIR__ . "/admin_lib.php";
 
 start_session();
 
@@ -20,7 +22,16 @@ function admin_movies_respond(array $payload, int $status = 200): void
     exit;
 }
 
-function admin_movies_clean_image($value): string
+function admin_movies_with_average_ratings(array $movies): array
+{
+    if (!function_exists("cinemax_movies_with_average_ratings")) {
+        return $movies;
+    }
+
+    return cinemax_movies_with_average_ratings($movies);
+}
+
+function admin_movies_clean_image(mixed $value): string
 {
     if (!is_string($value)) {
         return "";
@@ -52,14 +63,14 @@ function admin_movies_clean_image($value): string
     return "";
 }
 
-function admin_movies_valid_image($value): bool
+function admin_movies_valid_image(mixed $value): bool
 {
     return !is_string($value)
         || trim($value) === ""
         || admin_movies_clean_image($value) !== "";
 }
 
-function admin_movies_clean_youtube_url($value): string
+function admin_movies_clean_youtube_url(mixed $value): string
 {
     if (!is_string($value) || trim($value) === "") {
         return "";
@@ -163,7 +174,7 @@ if ($method === "GET") {
     flock($handle, LOCK_UN);
     fclose($handle);
     try {
-        $movies = cinemax_movies_with_average_ratings($movies);
+        $movies = admin_movies_with_average_ratings($movies);
     } catch (RuntimeException $error) {
         error_log("Unable to load average movie ratings: " . $error->getMessage());
         admin_movies_respond(["error" => "Unable to load saved movie ratings."], 500);
@@ -179,6 +190,8 @@ if (!is_array($input)) {
     fclose($handle);
     admin_movies_respond(["error" => "Invalid request data."], 400);
 }
+
+$logEvent = null;
 
 if ($method === "POST") {
     $id = trim(is_string($input["id"] ?? null) ? $input["id"] : "");
@@ -215,7 +228,7 @@ if ($method === "POST") {
     }
 
     if ($id === "") {
-        $id = "movie-" . bin2hex(random_bytes(6));
+        $id = (string) random_int(90000000, 99999999);
     }
 
     if ($title === "" || strlen($title) > 160) {
@@ -296,6 +309,8 @@ if ($method === "POST") {
         }
     }
 
+    $logEvent = ["movie_added", $title];
+
     $movies[] = [
         "id" => $id,
         "title" => $title,
@@ -320,6 +335,14 @@ if ($method === "POST") {
         fclose($handle);
         admin_movies_respond(["error" => "A valid catalog movie ID is required."], 400);
     }
+
+    $removedTitle = $id;
+    foreach ($movies as $existing) {
+        if ((string) ($existing["id"] ?? "") === $id) {
+            $removedTitle = (string) ($existing["title"] ?? $id);
+        }
+    }
+    $logEvent = ["movie_removed", $removedTitle];
 
     $initialCount = count($movies);
     $movies = array_values(array_filter(
@@ -359,8 +382,12 @@ if ($written === false) {
     admin_movies_respond(["error" => "Unable to save the movie data."], 500);
 }
 
+if ($logEvent !== null) {
+    admin_log($logEvent[0], $logEvent[1]);
+}
+
 try {
-    $movies = cinemax_movies_with_average_ratings($movies);
+    $movies = admin_movies_with_average_ratings($movies);
 } catch (RuntimeException $error) {
     error_log("Unable to load average movie ratings: " . $error->getMessage());
     admin_movies_respond(["error" => "Unable to load saved movie ratings."], 500);

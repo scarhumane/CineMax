@@ -1,7 +1,81 @@
-<?php
+<?phpfunction cinemax_site_settings(): array
+{
+    static $settings = null;
+    if ($settings === null) {
+        $path = __DIR__ . "/../03 - Data/settings.json";
+        $value = is_readable($path) ? json_decode((string) file_get_contents($path), true) : null;
+        $settings = is_array($value) ? $value : [];
+    }
+    return $settings;
+}
+
+function enforce_maintenance_mode(): void
+{
+    static $checked = false;
+    if ($checked || current_user_is_admin()) return;
+    $checked = true;
+    $maintenance = cinemax_site_settings()["maintenance"] ?? [];
+    if (!is_array($maintenance) || ($maintenance["enabled"] ?? false) !== true) return;
+    http_response_code(503);
+    header("Retry-After: 300");
+    $message = e(trim((string) ($maintenance["message"] ?? "CineMax is down for maintenance. Please check back soon.")));
+    exit("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>CineMax maintenance</title><body><h1>We'll be right back</h1><p>{$message}</p></body></html>");
+}
+
+function enforce_account_status(): void
+{
+    static $checked = false;
+    if ($checked || ($_SESSION["logged_in"] ?? false) !== true || current_user_is_admin()) return;
+    $checked = true;
+    $username = (string) ($_SESSION["username"] ?? "");
+    $path = __DIR__ . "/../03 - Data/users.json";
+    $data = $username !== "" && is_readable($path) ? json_decode((string) file_get_contents($path), true) : null;
+    if (!is_array($data) || !is_array($data["users"] ?? null)) return;
+    foreach ($data["users"] as $user) {
+        if (!is_array($user) || strcasecmp((string) ($user["username"] ?? ""), $username) !== 0) continue;
+        if (($user["account_status"] ?? "active") !== "active") {
+            $_SESSION = [];
+            session_destroy();
+            header("Location: ../02 - Login Page/login_page.html?account=deactivated");
+            exit;
+        }
+        $billing = cinemax_billing_state($user);
+        $_SESSION["billing_state"] = $billing["state"];
+        $_SESSION["next_charge"] = $billing["next_charge"];
+        if ($billing["state"] === "expired") {
+            cinemax_mark_expired($username);
+            $_SESSION["subscription_plan"] = "";
+            $_SESSION["subscription_status"] = "expired";
+            $_SESSION["has_subscription"] = false;
+        }
+        return;
+    }
+}
+function cinemax_announcement_html(): string
+{
+    $banner = cinemax_site_settings()["banner"] ?? [];
+    if (!is_array($banner) || ($banner["enabled"] ?? false) !== true || trim((string) ($banner["text"] ?? "")) === "") return "";
+    return '<div class="site-announcement" role="status">' . e(trim((string) $banner["text"])) . '</div>';
+}
+
+function render_billing_notice(): string
+{
+    $state = (string) ($_SESSION["billing_state"] ?? "");
+    if (!in_array($state, ["due_soon", "grace"], true)) return "";
+    $date = (string) ($_SESSION["next_charge"] ?? "");
+    $message = $state === "grace" ? "Your subscription payment is overdue." : "Your subscription payment is due soon.";
+    if ($date !== "") $message .= " Next payment date: " . $date . ".";
+    return '<div class="billing-notice" role="status">' . e($message) . '</div>';
+}
+
 
 require_once __DIR__ . "/profile_menu.php";
 require_once __DIR__ . "/../06 - Admin/admin_auth.php";
+require_once __DIR__ . "/../06 - Admin/cinemax_shared.php";
+
+// Save PHP errors where the admin dashboard can read them.
+ini_set("log_errors", "1");
+ini_set("error_log", __DIR__ . "/../03 - Data/errors.log");
 
 
 function start_session(): void
@@ -9,6 +83,9 @@ function start_session(): void
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
+
+    enforce_maintenance_mode();
+    enforce_account_status();
 }
 
 
@@ -244,7 +321,9 @@ function render_page(string $filename, array $extraPlaceholders = []): void
             "{{admin_csrf_token}}",
             "{{admin_mode}}",
             "{{movie_navigation}}",
-            "{{current_year}}"
+            "{{current_year}}",
+            "{{announcement}}",
+            "{{billing_notice}}"
         ];
     $values = [
             e($name),
@@ -254,7 +333,9 @@ function render_page(string $filename, array $extraPlaceholders = []): void
             e(admin_csrf_token()),
             current_user_is_admin() ? "true" : "false",
             render_movie_navigation($currentPage),
-            date("Y")
+            date("Y"),
+            cinemax_announcement_html(),
+            render_billing_notice()
         ];
 
     foreach ($extraPlaceholders as $key => $value) {
