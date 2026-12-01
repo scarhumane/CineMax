@@ -385,7 +385,6 @@ header("Content-Type: text/html; charset=UTF-8");
                         class="cinema-login-button"
                     >
                         <span>Go to Log In</span>
-                        <i data-lucide="arrow-right"></i>
                     </a>
 
                 <!-- Invalid or Expired Link -->
@@ -396,7 +395,6 @@ header("Content-Type: text/html; charset=UTF-8");
                         class="cinema-login-button"
                     >
                         <span>Request a New Link</span>
-                        <i data-lucide="arrow-right"></i>
                     </a>
 
                 <!-- New Password Form -->
@@ -475,7 +473,6 @@ header("Content-Type: text/html; charset=UTF-8");
                             class="cinema-login-button"
                         >
                             <span>Update Password</span>
-                            <i data-lucide="arrow-right"></i>
                         </button>
 
                     </form>

@@ -914,103 +914,6 @@ main {
     font-size: 15px;
 }
 
-#genres-list.genres-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
-    width: 100%;
-}
-
-#genres-list .genre-card {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    min-width: 0;
-    min-height: 125px;
-    padding: 24px;
-    overflow: hidden;
-    border: 1px solid rgba(92, 195, 220, 0.2);
-    border-radius: 10px;
-    background:
-        radial-gradient(
-            circle at 100% 0%,
-            rgba(92, 195, 220, 0.16),
-            transparent 65%
-        ),
-        linear-gradient(
-            135deg,
-            rgba(13, 34, 51, 0.96),
-            rgba(5, 12, 23, 0.98)
-        );
-    color: var(--frost);
-    font-family: var(--display);
-    font-size: clamp(23px, 2vw, 29px);
-    font-weight: 500;
-    text-align: left;
-    transition:
-        transform var(--transition),
-        border-color var(--transition),
-        background var(--transition),
-        box-shadow var(--transition);
-}
-
-#genres-list .genre-card::after {
-    content: "";
-    position: absolute;
-    right: -25px;
-    bottom: -45px;
-    z-index: -1;
-    width: 115px;
-    height: 115px;
-    border: 1px solid rgba(240, 194, 122, 0.13);
-    border-radius: 50%;
-    box-shadow:
-        0 0 0 14px rgba(240, 194, 122, 0.025),
-        0 0 0 29px rgba(92, 195, 220, 0.025);
-    transition: transform 0.4s ease;
-}
-
-#genres-list .genre-card:hover {
-    transform: translateY(-5px);
-    border-color: rgba(240, 194, 122, 0.65);
-    background:
-        radial-gradient(
-            circle at 100% 0%,
-            rgba(240, 194, 122, 0.2),
-            transparent 65%
-        ),
-        linear-gradient(
-            135deg,
-            rgba(24, 42, 55, 0.98),
-            rgba(7, 16, 29, 0.98)
-        );
-    color: var(--ember);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-}
-
-#genres-list .genre-card:hover::after {
-    transform: scale(1.2);
-}
-
-#genres-list .genre-card.active {
-    border-color: var(--ember);
-    background:
-        radial-gradient(
-            circle at 100% 0%,
-            rgba(240, 194, 122, 0.22),
-            transparent 65%
-        ),
-        linear-gradient(
-            135deg,
-            rgba(36, 43, 48, 0.98),
-            rgba(7, 16, 29, 0.98)
-        );
-    color: var(--ember);
-    box-shadow: 0 0 20px rgba(240, 194, 122, 0.08);
-}
-
 /* GENRE RESULTS */
 #genre-results-section #genre-movies {
     display: grid;
@@ -3184,9 +3087,10 @@ body.hero-trailer-open {
 
 /* ==========================================================
    CINEMAX — GENRES PAGE
-   Loaded AFTER homepage.css. Uses the same tokens (--ice,
-   --ember, --frost, --mist, --line, --display, --body).
-   The header / search bar is not touched.
+   Same structure as the People page: centred intro, divider,
+   count + hint toolbar, then image-led portrait cards.
+   Uses the shared tokens (--ice, --ember, --frost, --mist,
+   --line, --display, --body). The header is not touched.
    ========================================================== */
 
 /* ---------- PAGE INTRO ---------- */
@@ -3201,8 +3105,8 @@ body.hero-trailer-open {
 #genres .genres-eyebrow {
     display: inline-flex;
     align-items: center;
-    gap: 12px;
-    color: var(--ember);
+    gap: 14px;
+    color: var(--ice);
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.28em;
@@ -3212,15 +3116,22 @@ body.hero-trailer-open {
 #genres .genres-eyebrow::before,
 #genres .genres-eyebrow::after {
     content: "";
-    width: 34px;
+    width: 46px;
     height: 1px;
-    background: var(--ember);
+    background: var(--ice);
     opacity: 0.7;
 }
 
 #genres > .content-section > .genres-intro h1 {
     font-size: clamp(40px, 4.6vw, 58px);
     letter-spacing: 0.01em;
+}
+
+#genres h1 em,
+#genres .genre-results-header h2 em {
+    color: var(--ice);
+    font-style: italic;
+    font-weight: 400;
 }
 
 #genres > .content-section > .genres-intro p {
@@ -3236,22 +3147,18 @@ body.hero-trailer-open {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
     color: var(--mist);
     font-size: 13px;
 }
 
 .genres-count {
-    display: inline-flex;
-    align-items: center;
-    min-height: 28px;
-    padding: 3px 14px;
-    border: 1px solid rgba(92, 195, 220, 0.3);
-    border-radius: 999px;
-    background: var(--ice-soft);
-    color: var(--ice);
+    color: var(--frost);
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.02em;
 }
 
 .genres-count:empty {
@@ -3261,81 +3168,129 @@ body.hero-trailer-open {
 /* ---------- GENRE CARDS ---------- */
 
 #genres-list.genres-grid {
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 18px;
+    width: 100%;
 }
 
 #genres-list .genre-card {
-    gap: 18px;
-    min-height: 118px;
-    padding: 20px 22px;
+    position: relative;
+    isolation: isolate;
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    aspect-ratio: 5 / 6;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background:
+        radial-gradient(circle at 80% 0%, rgba(92, 195, 220, 0.18), transparent 60%),
+        linear-gradient(180deg, #10263a, #08121f);
+    color: var(--frost);
+    font-family: var(--body);
+    text-align: left;
     cursor: pointer;
-    animation: genre-rise 0.55s ease both;
-    animation-delay: calc(var(--i, 0) * 35ms);
+    transition:
+        transform var(--transition),
+        border-color var(--transition),
+        box-shadow var(--transition);
+}
+
+#genres-list .genre-card:hover,
+#genres-list .genre-card:focus-visible {
+    transform: translateY(-4px);
+    border-color: var(--ember);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
 }
 
 #genres-list .genre-card:focus-visible {
     outline: 2px solid var(--ice);
     outline-offset: 3px;
-    border-radius: 10px;
 }
 
+/* poster cover (fades in once loaded) */
+
+.genre-card-media {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+}
+
+.genre-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    opacity: 0;
+    transform: scale(1.04);
+    transition:
+        opacity 0.7s ease,
+        transform 0.7s ease;
+}
+
+#genres-list .genre-card.has-cover .genre-card-media img {
+    opacity: 1;
+    transform: scale(1);
+}
+
+#genres-list .genre-card.has-cover:hover .genre-card-media img,
+#genres-list .genre-card.has-cover:focus-visible .genre-card-media img {
+    transform: scale(1.05);
+}
+
+/* fade the poster into the card colour so the text always reads */
+
+#genres-list .genre-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        rgba(5, 10, 20, 0.35) 0%,
+        rgba(5, 10, 20, 0) 22%,
+        rgba(6, 14, 25, 0.78) 62%,
+        #060e19 100%
+    );
+}
+
+/* icon chip + arrow */
+
 .genre-card-icon {
+    position: absolute;
+    top: 14px;
+    left: 14px;
     display: grid;
     place-items: center;
-    flex: 0 0 52px;
-    width: 52px;
-    height: 52px;
-    border: 1px solid rgba(92, 195, 220, 0.3);
-    border-radius: 14px;
-    background: var(--ice-soft);
+    width: 42px;
+    height: 42px;
+    border: 1px solid rgba(92, 195, 220, 0.4);
+    border-radius: 12px;
+    background: rgba(5, 12, 23, 0.6);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
     color: var(--ice);
     transition:
-        background var(--transition),
         border-color var(--transition),
-        color var(--transition),
-        transform var(--transition);
+        background var(--transition),
+        color var(--transition);
 }
 
 .genre-card-icon svg {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     stroke-width: 1.7;
-}
-
-.genre-card-text {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 0;
-}
-
-.genre-card-name {
-    overflow: hidden;
-    font-family: var(--display);
-    font-size: clamp(23px, 1.9vw, 28px);
-    font-weight: 500;
-    line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.genre-card-cta {
-    color: var(--mist);
-    font-family: var(--body);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    transition: color var(--transition);
 }
 
 .genre-card-arrow {
     position: absolute;
-    top: 16px;
-    right: 16px;
-    width: 18px;
-    height: 18px;
+    top: 22px;
+    right: 18px;
+    width: 20px;
+    height: 20px;
     color: var(--ember);
     opacity: 0;
     transform: translate(-6px, 6px);
@@ -3344,15 +3299,9 @@ body.hero-trailer-open {
 
 #genres-list .genre-card:hover .genre-card-icon,
 #genres-list .genre-card:focus-visible .genre-card-icon {
-    border-color: rgba(240, 194, 122, 0.55);
-    background: var(--ember-soft);
+    border-color: rgba(240, 194, 122, 0.6);
+    background: rgba(5, 12, 23, 0.75);
     color: var(--ember);
-    transform: scale(1.06) rotate(-4deg);
-}
-
-#genres-list .genre-card:hover .genre-card-cta,
-#genres-list .genre-card:focus-visible .genre-card-cta {
-    color: var(--frost);
 }
 
 #genres-list .genre-card:hover .genre-card-arrow,
@@ -3361,15 +3310,55 @@ body.hero-trailer-open {
     transform: translate(0, 0);
 }
 
-@keyframes genre-rise {
-    from {
-        opacity: 0;
-        transform: translateY(14px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+/* text block */
+
+.genre-card-body {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 0 22px 18px;
+}
+
+.genre-card-name {
+    overflow: hidden;
+    color: var(--frost);
+    font-family: var(--display);
+    font-size: clamp(25px, 2vw, 31px);
+    font-weight: 500;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color var(--transition);
+}
+
+#genres-list .genre-card:hover .genre-card-name,
+#genres-list .genre-card:focus-visible .genre-card-name {
+    color: var(--ember);
+}
+
+.genre-card-label {
+    color: var(--ice);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+.genre-card-featured {
+    display: block;
+    min-height: 1.5em;
+    margin-top: 8px;
+    padding-top: 10px;
+    overflow: hidden;
+    border-top: 1px solid var(--line);
+    color: var(--mist);
+    font-size: 12.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* ---------- RESULTS VIEW ---------- */
@@ -3502,6 +3491,17 @@ body.hero-trailer-open {
     font-size: 18px;
 }
 
+@keyframes genre-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 /* ---------- LOADING / EMPTY MESSAGES ---------- */
 
 #genres-list > .no-results,
@@ -3517,13 +3517,19 @@ body.hero-trailer-open {
 
 /* ---------- RESPONSIVE ---------- */
 
-@media (max-width: 800px) {
+@media (max-width: 1280px) {
+    #genres-list.genres-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 960px) {
     #genres > .content-section > .genres-intro {
         margin-bottom: 28px;
     }
 
     #genres-list.genres-grid {
-        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .genres-hint {
@@ -3535,6 +3541,44 @@ body.hero-trailer-open {
     #genres-list.genres-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 11px;
+    }
+
+    #genres-list .genre-card {
+        aspect-ratio: 4 / 5;
+    }
+
+    .genre-card-icon {
+        top: 10px;
+        left: 10px;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+    }
+
+    .genre-card-icon svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .genre-card-arrow,
+    .genre-card-featured {
+        display: none;
+    }
+
+    .genre-card-body {
+        padding: 0 14px 14px;
+    }
+
+    .genre-card-name {
+        font-size: 22px;
+    }
+
+    .genre-card-label {
+        font-size: 10px;
+    }
+
+    #genres > .content-section > .genres-intro h1 {
+        font-size: 38px;
     }
 
     .genre-results-header {
@@ -3554,46 +3598,16 @@ body.hero-trailer-open {
         padding: 8px 13px 8px 10px;
         font-size: 12px;
     }
-
-    #genres-list .genre-card {
-        flex-direction: column;
-        align-items: flex-start;
-        justify-content: center;
-        gap: 12px;
-        min-height: 112px;
-        padding: 16px;
-    }
-
-    .genre-card-icon {
-        flex-basis: 42px;
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-    }
-
-    .genre-card-icon svg {
-        width: 20px;
-        height: 20px;
-    }
-
-    .genre-card-name {
-        font-size: 21px;
-    }
-
-    .genre-card-cta,
-    .genre-card-arrow {
-        display: none;
-    }
-
-    #genres > .content-section > .genres-intro h1 {
-        font-size: 38px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #genres-list .genre-card,
     #genre-results-section .genre-search-card {
         animation: none;
+    }
+
+    .genre-card-media img,
+    #genres-list .genre-card {
+        transition: none;
     }
 }
 
@@ -4601,4 +4615,255 @@ button.modal-cast-item:not(:disabled):hover p {
     .pd-movies {
         grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     }
+}
+
+body.people-page {
+    --accent: #55d6e8;
+    --accent-rgb: 85, 214, 232;
+}
+
+/* Header accents: cyan instead of gold on this page */
+body.people-page .homepage-nav a:hover,
+body.people-page .homepage-nav a.active { color: var(--accent); }
+
+/* ---------- Heading (shorter, so cards show sooner) ---------- */
+body.people-page #people.content-section { margin-top: 28px; }
+body.people-page #people .section-header.people-intro { gap: 8px; margin-bottom: 26px; }
+
+body.people-page #people .people-eyebrow { color: var(--accent); font-size: 11px; }
+
+body.people-page #people .people-eyebrow::before,
+body.people-page #people .people-eyebrow::after {
+    width: 48px;
+    background: linear-gradient(90deg, transparent, var(--accent));
+    opacity: 1;
+}
+
+body.people-page #people .people-eyebrow::after { transform: scaleX(-1); }
+
+body.people-page #people .section-header.people-intro h1 {
+    font-size: clamp(36px, 4.2vw, 56px);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: #f3f7fa;
+    text-wrap: balance;
+}
+
+body.people-page #people .people-intro h1 em {
+    display: inline-block;
+    padding: 0 0.08em 0.1em 0;
+    margin-bottom: -0.1em;
+    font-weight: 400;
+    color: var(--accent);
+    background: linear-gradient(105deg, #e9fbff, var(--accent) 55%, #38aecb);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* ---------- Toolbar ---------- */
+body.people-page .people-toolbar {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+}
+
+body.people-page .people-count {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #aebbc8;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+}
+
+body.people-page #people .people-filters {
+    width: auto;
+    gap: 4px;
+    margin-left: auto;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(7, 16, 29, 0.8);
+}
+
+body.people-page #people .filter-button {
+    min-height: 38px;
+    padding: 7px 20px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #aebbc8;
+    font-size: 13px;
+}
+
+body.people-page #people .filter-button:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+
+body.people-page #people .filter-button.active {
+    color: #041218;
+    background: var(--accent);
+    font-weight: 600;
+    box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.28);
+}
+
+/* ---------- Portrait card grid ---------- */
+body.people-page #people-list.people-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+}
+
+body.people-page #people-list .person-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid rgba(214, 233, 245, 0.12);
+    border-radius: 16px;
+    background: #0a121e;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    /* "backwards" lets the hover lift work after the entrance ends */
+    animation: people-rise 0.55s ease backwards;
+}
+
+@keyframes people-rise {
+    from { opacity: 0; translate: 0 18px; }
+    to   { opacity: 1; translate: 0 0; }
+}
+
+body.people-page #people-list .person-card::after { content: none; }
+
+body.people-page #people-list .person-image {
+    position: relative;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    border: 0;
+    border-radius: 0;
+}
+
+/* Soft fade from the photo into the text area */
+body.people-page #people-list .person-image::after {
+    content: "";
+    position: absolute;
+    inset: 55% 0 -1px;
+    pointer-events: none;
+    background: linear-gradient(transparent, #0a121e);
+}
+
+body.people-page #people-list .person-image img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    transition: transform 0.5s ease;
+}
+
+/* Initials placeholder for missing photos */
+body.people-page #people-list .person-image-fallback {
+    position: absolute;
+    inset: 0;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-size: clamp(42px, 4vw, 60px);
+    background: radial-gradient(circle at 50% 35%, rgba(var(--accent-rgb), 0.18), transparent 65%),
+                linear-gradient(160deg, #16283a, #0a121e);
+}
+
+body.people-page #people-list .person-info { position: relative; flex: 1; padding: 4px 16px 18px; }
+
+/* Names wrap to two lines instead of being cut off at one */
+body.people-page #people-list .person-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    margin: 0 0 4px;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    color: #f3f7fa;
+    font-size: clamp(21px, 1.7vw, 26px);
+    line-height: 1.12;
+}
+
+body.people-page #people-list .person-card:hover .person-name { color: #fff; }
+
+body.people-page #people-list .person-role { margin: 0 0 12px; color: var(--accent); font-size: 10.5px; }
+
+body.people-page #people-list .person-known-for {
+    display: block;
+    width: auto;
+    margin: 0;
+    padding-top: 11px;
+    border-top: 1px solid rgba(214, 233, 245, 0.12);
+    color: #c0cdd9;
+    font-size: 12.5px;
+}
+
+body.people-page #people-list .person-known-for-label {
+    display: block;
+    margin: 0 0 4px;
+    color: #8496a8;
+    font-size: 9.5px;
+    opacity: 1;
+}
+
+body.people-page .person-credit {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    line-height: 1.65;
+}
+
+body.people-page #people-list .person-card:hover,
+body.people-page #people-list .person-card:focus-visible {
+    transform: translateY(-6px);
+    border-color: rgba(var(--accent-rgb), 0.6);
+    background: #0a121e;
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.45), 0 0 26px rgba(var(--accent-rgb), 0.16);
+}
+
+body.people-page #people-list .person-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+body.people-page #people-list .person-card:hover img,
+body.people-page #people-list .person-card:focus-visible img { transform: scale(1.045); }
+
+/* ---------- Screen sizes ---------- */
+@media (max-width: 1199px) {
+    body.people-page #people-list.people-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+    body.people-page #people-list.people-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+}
+
+@media (max-width: 600px) {
+    body.people-page #people-list.people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    body.people-page #people .section-header.people-intro h1 { font-size: 36px; }
+    body.people-page #people .people-eyebrow::before,
+    body.people-page #people .people-eyebrow::after { width: 24px; }
+    body.people-page .people-toolbar { gap: 12px; }
+    body.people-page #people .people-filters { width: 100%; }
+    body.people-page #people .filter-button { flex: 1; padding-inline: 8px; }
+    body.people-page #people-list .person-info { padding: 2px 11px 14px; }
+    body.people-page #people-list .person-name { font-size: 20px; -webkit-line-clamp: 3; line-clamp: 3; }
+    body.people-page #people-list .person-known-for { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.people-page #people-list .person-card,
+    body.people-page #people-list .person-image img { animation: none; transition: none; }
+    body.people-page #people-list .person-card:hover,
+    body.people-page #people-list .person-card:hover img { transform: none; }
 }

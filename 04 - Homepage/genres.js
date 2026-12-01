@@ -475,26 +475,189 @@ function renderGenres() {
         count.textContent = `${genres.length} genres`;
     }
 
-    container.innerHTML = genres.map((genre, index) => `
+    container.innerHTML = genres.map(genre => `
         <button
             type="button"
             class="genre-card"
-            style="--i: ${index}"
             data-genre="${Number(genre.id)}"
-            aria-pressed="false"
+            aria-label="Browse ${escapeHTML(genre.name)} movies"
         >
+            <span class="genre-card-media" aria-hidden="true"></span>
             <span class="genre-card-icon" aria-hidden="true">
                 <i data-lucide="${GENRE_ICONS[genre.name] || "film"}"></i>
             </span>
-            <span class="genre-card-text">
-                <span class="genre-card-name">${escapeHTML(genre.name)}</span>
-                <span class="genre-card-cta">Browse movies</span>
-            </span>
             <i class="genre-card-arrow" data-lucide="arrow-up-right" aria-hidden="true"></i>
+            <span class="genre-card-body">
+                <span class="genre-card-name">${escapeHTML(genre.name)}</span>
+                <span class="genre-card-label">Browse movies</span>
+                <span class="genre-card-featured"></span>
+            </span>
         </button>
     `).join("");
 
     refreshIcons();
+    loadGenreCovers();
+}
+
+/* GENRE COVERS
+   Each card borrows the poster of the most popular movie in that genre.
+   Results are cached, so opening a genre afterwards needs no extra request. */
+
+const genreCache = new Map();
+
+function fetchGenreMovies(genre) {
+    const key = Number(genre.id);
+
+    if (!genreCache.has(key)) {
+        const request = fetchTMDB("discover", { genre: genre.id })
+            .then(data => (data.results || [])
+                .map(normalizeTMDBMovie)
+                .filter(Boolean))
+            .catch(error => {
+                genreCache.delete(key);
+                throw error;
+            });
+
+        genreCache.set(key, request);
+    }
+
+    return genreCache.get(key);
+}
+
+const COVER_STORE_KEY = "cinemax_genre_covers_v1";
+const COVER_TTL = 24 * 60 * 60 * 1000;
+const COVER_SIZE = "w342"; // smaller poster = faster download, still sharp on cards
+
+function readCoverStore() {
+    try {
+        const data = JSON.parse(localStorage.getItem(COVER_STORE_KEY) || "null");
+
+        if (data && data.covers && Date.now() - data.time < COVER_TTL) {
+            return data;
+        }
+    } catch {
+        // storage unavailable: fall through to an empty store
+    }
+
+    return { time: Date.now(), covers: {} };
+}
+
+function saveCoverStore(store) {
+    try {
+        localStorage.setItem(COVER_STORE_KEY, JSON.stringify(store));
+    } catch {
+        // ignore quota / private-mode errors
+    }
+}
+
+let coverRun = 0;
+
+function loadGenreCovers() {
+    const run = ++coverRun;
+    const store = readCoverStore();
+    const used = new Set();
+    const pending = new Map();
+
+    // Covers seen recently show instantly, with no requests at all.
+    genres.forEach(genre => {
+        const saved = store.covers[genre.id];
+
+        if (saved) {
+            used.add(saved.id);
+            applyGenreCover(genre.id, saved);
+        } else {
+            pending.set(Number(genre.id), genre);
+        }
+    });
+
+    if (!pending.size) return;
+
+    // Only fetch what is on screen (plus a little ahead), six at a time.
+    const queue = [];
+    let active = 0;
+
+    const pump = () => {
+        while (active < 6 && queue.length) {
+            const genre = queue.shift();
+            active++;
+
+            fetchGenreMovies(genre)
+                .then(movies => {
+                    if (run !== coverRun) return;
+
+                    const pick = movies.find(
+                        movie => movie.poster && !used.has(movie.id)
+                    ) || movies.find(movie => movie.poster);
+
+                    if (!pick) return;
+
+                    const cover = {
+                        id: pick.id,
+                        title: pick.title,
+                        poster: pick.poster
+                    };
+
+                    used.add(pick.id);
+                    store.covers[genre.id] = cover;
+                    saveCoverStore(store);
+                    applyGenreCover(genre.id, cover);
+                })
+                .catch(() => {})
+                .finally(() => {
+                    active--;
+                    pump();
+                });
+        }
+    };
+
+    const cards = [...genreList.querySelectorAll("[data-genre]")]
+        .filter(card => pending.has(Number(card.dataset.genre)));
+
+    if (!("IntersectionObserver" in window)) {
+        cards.forEach(card => queue.push(pending.get(Number(card.dataset.genre))));
+        pump();
+        return;
+    }
+
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (!entry.isIntersecting) return;
+
+            observer.unobserve(entry.target);
+            queue.push(pending.get(Number(entry.target.dataset.genre)));
+        });
+
+        pump();
+    }, { rootMargin: "300px" });
+
+    cards.forEach(card => observer.observe(card));
+}
+
+function applyGenreCover(genreId, cover) {
+    const card = genreList?.querySelector(`[data-genre="${Number(genreId)}"]`);
+    if (!card) return;
+
+    const media = card.querySelector(".genre-card-media");
+    const featured = card.querySelector(".genre-card-featured");
+
+    if (featured) {
+        featured.textContent = `Popular: ${cover.title}`;
+    }
+
+    if (!media || !cover.poster) return;
+
+    const image = new Image();
+    image.alt = "";
+    image.decoding = "async";
+
+    image.onload = () => {
+        media.appendChild(image);
+
+        // Wait one frame so the fade-in actually plays.
+        requestAnimationFrame(() => card.classList.add("has-cover"));
+    };
+
+    image.src = cover.poster.replace("/w500/", `/${COVER_SIZE}/`);
 }
 
 /* LOAD GENRES */
@@ -511,9 +674,30 @@ async function loadGenres() {
 
     try {
 
-        const data = await fetchTMDB("genres");
+        let list = null;
 
-        genres = data.genres || [];
+        try {
+            const saved = JSON.parse(localStorage.getItem("cinemax_genres_v1") || "null");
+
+            if (saved && Date.now() - saved.time < COVER_TTL && saved.genres?.length) {
+                list = saved.genres;
+            }
+        } catch {
+            // ignore unreadable storage
+        }
+
+        if (!list) {
+            const data = await fetchTMDB("genres");
+            list = data.genres || [];
+
+            try {
+                localStorage.setItem("cinemax_genres_v1", JSON.stringify({ time: Date.now(), genres: list }));
+            } catch {
+                // ignore quota / private-mode errors
+            }
+        }
+
+        genres = list;
 
         Object.keys(GENRE_NAMES).forEach(id => {
 
@@ -587,7 +771,7 @@ async function showGenre(genreId) {
 
     if (resultsTitle) {
 
-        resultsTitle.textContent = `${genre.name} Movies`;
+        resultsTitle.innerHTML = `${escapeHTML(genre.name)} <em>Movies</em>`;
 
     }
 
@@ -617,23 +801,9 @@ async function showGenre(genreId) {
 
     try {
 
-        const data = await fetchTMDB("discover", {
-
-            genre: genre.id
-
-        });
+        const movies = register(await fetchGenreMovies(genre));
 
         if (current !== movieRequestNumber) return;
-
-        const movies = register(
-
-            (data.results || [])
-
-                .map(normalizeTMDBMovie)
-
-                .filter(Boolean)
-
-        );
 
         renderMovieResults(movies, {
 
@@ -691,7 +861,7 @@ async function searchGenreMovies(query) {
 
     if (resultsTitle) {
 
-        resultsTitle.textContent = "Search Results";
+        resultsTitle.innerHTML = "Search <em>Results</em>";
 
     }
 
@@ -880,3 +1050,18 @@ document.addEventListener("click", event => {
 showGenreBrowser();
 
 loadGenres();
+
+/* WARM UP ON HOVER */
+
+document.addEventListener("pointerover", event => {
+    if (!(event.target instanceof Element)) return;
+
+    const card = event.target.closest(".genre-card[data-genre]");
+    if (!card) return;
+
+    const genre = genres.find(item => Number(item.id) === Number(card.dataset.genre));
+
+    if (genre) {
+        fetchGenreMovies(genre).catch(() => {});
+    }
+});

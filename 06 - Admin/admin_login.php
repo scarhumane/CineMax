@@ -186,7 +186,7 @@ function h(string $value): string
 
                 <div class="cinema-login-heading">
                     <h1>
-                        Cinemax Administration<br>
+                        CineMax Administration<br>
                         <em>Welcome back.</em>
                     </h1>
 
@@ -213,8 +213,6 @@ function h(string $value): string
                     <i data-lucide="eye-off"></i>
                 </button>
                 </div>
-
-<p class="login-error" role="alert"><?= h($error) ?></p>
 
                     <p class="login-error" role="alert"><?= h($error) ?></p>
 

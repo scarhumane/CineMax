@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/";
 
-const PROFILE_SIZE = "w342";
+const PROFILE_SIZE = "h632";
 const POSTER_SIZE = "w342";
 
 let people = [];
@@ -180,9 +180,11 @@ function createPersonCard(person) {
     const knownForText = person.knownFor.length
         ? person.knownFor
             .slice(0, 2)
-            .map(title => `${escapeHTML(title.title)} <span class="person-credit-type">${escapeHTML(title.mediaType)}</span>`)
-            .join(", ")
-        : "No featured credits available";
+            .map(title => `<span class="person-credit">${escapeHTML(title.title)}</span>`)
+            .join("")
+        : `<span class="person-credit">No featured credits available</span>`;
+
+    const roleLabel = person.role === "director" ? "Director" : "Actor";
 
     return `
         <article
@@ -223,7 +225,7 @@ function createPersonCard(person) {
                 </h3>
 
                 <p class="person-role">
-                    ${escapeHTML(person.department)}
+                    ${roleLabel}
                 </p>
 
                 <p class="person-known-for">
@@ -260,9 +262,10 @@ function renderPeople(list = people) {
 
     let filteredPeople = [...list];
 
-    if (activeRole !== "all") {
-        filteredPeople = filteredPeople.filter(person => person.role === activeRole);
-    }
+    // This page only lists actors and directors
+    filteredPeople = filteredPeople.filter(person =>
+        activeRole === "all" ? person.role !== "other" : person.role === activeRole
+    );
 
     if (!filteredPeople.length) {
         updatePeopleCount(0);
@@ -381,7 +384,8 @@ async function searchPeople(query) {
     const peopleRequest = ++peopleRequestNumber;
 
     if (!query.trim()) {
-        await loadPopularPeople();
+        // Keep the selected filter when the search box is cleared
+        await (activeRole === "all" ? loadPopularPeople() : loadPeopleByRole(activeRole));
         return;
     }
 
