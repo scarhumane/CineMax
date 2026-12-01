@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile Settings | CineMax</title>
+    <link rel="stylesheet" href="homepage.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="profile_settings.js" defer></script>
+    <script src="profile_menu.js" defer></script>
+</head>
+
+<body>
+    <div class="homepage-container">
+        <header class="homepage-header">
+            <a href="homepage.php" class="website-logo">CINEMAX</a>
+            <nav class="homepage-nav" aria-label="Main navigation">
+                <a href="homepage.php">Home</a>
+                {{movie_navigation}}
+                <a href="watchlist.php">Watchlist</a>
+            </nav>
+            <div class="header-right">
+                <a class="profile-settings-back" href="homepage.php">Back to CineMax</a>
+                {{profile_menu}}
+            </div>
+        </header>
+
+        <main class="profile-settings-page">
+            <p class="hero-label">YOUR ACCOUNT</p>
+            <h1>Profile Settings</h1>
+            <p class="profile-settings-intro">Personalize how you appear and tune your movie picks.</p>
+
+            {{profile_settings_flash}}
+            {{profile_settings_notice}}
+
+            <form class="profile-settings-form" action="profile_settings.php" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{profile_settings_csrf}}">
+
+                <fieldset{{profile_settings_disabled}}>
+                    <section class="profile-settings-photo-row">
+                        <div class="profile-settings-avatar" id="profile-photo-preview">
+                            {{profile_settings_photo}}
+                        </div>
+                        <div class="profile-settings-photo-controls">
+                            <h2>Profile photo</h2>
+                            <p>Choose a JPG, PNG, or WebP image up to 2 MB.</p>
+                            <label class="profile-photo-upload">
+                                Choose from device
+                                <input type="file" name="profile_photo" id="profile-photo-input" accept="image/jpeg,image/png,image/webp">
+                            </label>
+                            <label class="profile-photo-remove">
+                                <input type="checkbox" name="remove_photo" value="1">
+                                Use the default avatar
+                            </label>
+                        </div>
+                    </section>
+
+                    {{profile_settings_banner}}
+
+                    <label class="profile-settings-field">
+                        <span>Display name</span>
+                        <input type="text" name="display_name" maxlength="32" value="{{profile_settings_name}}" required>
+                        <small>Shown with your reviews and in your profile menu.</small>
+                    </label>
+
+                    {{profile_settings_genres}}
+                    {{profile_settings_top_genres}}
+
+                    <div class="profile-settings-actions">
+                        <button class="profile-settings-save" type="submit">Save profile</button>
+                        <a href="homepage.php">Cancel</a>
+                    </div>
+                </fieldset>
+            </form>
+        </main>
+
+        <footer class="homepage-footer">
+            <p>&copy; {{current_year}} CineMax. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script>if (typeof lucide !== "undefined") lucide.createIcons();</script>
+</body>
+</html>

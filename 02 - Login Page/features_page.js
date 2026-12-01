@@ -7,6 +7,23 @@ document.addEventListener("DOMContentLoaded", () => {
     loadFeaturesTopRated();
 });
 
+/* HELPERS */
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+function formatRating(rating) {
+    const value = Number(rating || 0);
+    return Number.isFinite(value) ? value.toFixed(1) : "N/A";
+}
+
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/";
 
 const GENRE_NAMES = {
@@ -31,27 +48,18 @@ const GENRE_NAMES = {
     37: "Western"
 };
 
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[character]);
-}
-
-function formatRating(rating) {
-    const value = Number(rating || 0);
-    return Number.isFinite(value) ? value.toFixed(1) : "N/A";
-}
-
 /* NORMALIZE TMDB MOVIES */
+/* Uses the same movie fields as the Homepage. */
 
 function normalizeTMDBMovie(movie) {
     if (!movie || !movie.id) {
         return null;
     }
+
+    const title =
+        movie.title ||
+        movie.original_title ||
+        "Untitled";
 
     const genres = movie.genre_ids
         ? movie.genre_ids.map(id => GENRE_NAMES[id]).filter(Boolean)
@@ -61,11 +69,13 @@ function normalizeTMDBMovie(movie) {
 
     return {
         id: String(movie.id),
-        title: movie.title || movie.original_title || "Untitled",
+        title,
 
         year: movie.release_date
             ? Number(movie.release_date.slice(0, 4))
             : "N/A",
+
+        releaseDate: movie.release_date || "",
 
         rating: Number(movie.vote_average || 0),
 
@@ -76,14 +86,14 @@ function normalizeTMDBMovie(movie) {
             : "",
 
         backdrop: movie.backdrop_path
-            ? `${TMDB_IMAGE_BASE}original${movie.backdrop_path}`
+            ? `${TMDB_IMAGE_BASE}w1280${movie.backdrop_path}`
             : "",
 
         description: movie.overview || "No description available."
     };
 }
 
-/* LOAD TOP RATED MOVIES */
+/* LOAD TOP RATED MOVIES FROM TMDB */
 
 async function loadFeaturesTopRated() {
     const rankList = document.getElementById("features-rank");
@@ -97,8 +107,21 @@ async function loadFeaturesTopRated() {
     `;
 
     try {
+        // Use the same TMDB endpoint as the Homepage.
+        const parameters = new URLSearchParams({
+            type: "top-rated",
+            page: "1"
+        });
+
         const response = await fetch(
-            "../04 - Homepage/tmdb_movies.php?type=top-rated"
+            `../04 - Homepage/tmdb_movies.php?${parameters.toString()}`,
+            {
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    Accept: "application/json"
+                }
+            }
         );
 
         let data;
@@ -106,16 +129,24 @@ async function loadFeaturesTopRated() {
         try {
             data = await response.json();
         } catch {
-            throw new Error("Invalid response from the movie service.");
+            throw new Error("The movie service returned an invalid response.");
         }
 
         if (!response.ok || !data || data.error) {
             throw new Error(
-                data?.error || "Unable to fetch top-rated movies."
+                data?.error || "Unable to load Top Rated Movies."
             );
         }
 
-        const movies = (data.results || [])
+        // Support both direct and wrapped API responses.
+        const result = data.data ?? data;
+
+        if (!Array.isArray(result.results)) {
+            throw new Error("Unexpected Top Rated Movies response.");
+        }
+
+        // Normalize using the same structure as the Homepage.
+        const movies = result.results
             .map(normalizeTMDBMovie)
             .filter(Boolean);
 
@@ -128,15 +159,23 @@ async function loadFeaturesTopRated() {
             return;
         }
 
-        // Same sorting logic used by the Homepage.
+        // Same sorting and ranking logic as the Homepage.
         const topMovies = [...movies]
             .sort((a, b) => b.rating - a.rating)
             .slice(0, 5);
 
         rankList.innerHTML = topMovies.map((movie, index) => {
-            const posterStyle = movie.poster
-                ? `style="background-image: url('${escapeHTML(movie.poster)}')"`
-                : "";
+            const posterHTML = movie.poster
+                ? `
+                    <img
+                        class="rank-poster"
+                        src="${escapeHTML(movie.poster)}"
+                        alt="${escapeHTML(movie.title)} poster"
+                        loading="lazy">
+                `
+                : `
+                    <span class="rank-poster" aria-hidden="true"></span>
+                `;
 
             const genreText = movie.genres
                 .slice(0, 2)
@@ -144,16 +183,13 @@ async function loadFeaturesTopRated() {
 
             return `
                 <li>
-                    <span
-                        class="rank-poster"
-                        ${posterStyle}
-                        aria-hidden="true">
-                    </span>
+                    ${posterHTML}
 
                     <span class="n">${index + 1}</span>
 
                     <div class="t">
                         <b>${escapeHTML(movie.title)}</b>
+
                         <span>
                             ${escapeHTML(movie.year)}
                             ${genreText
@@ -175,6 +211,12 @@ async function loadFeaturesTopRated() {
                 </li>
             `;
         }).join("");
+
+        if (typeof lucide !== "undefined") {
+            lucide.createIcons();
+        }
+
+        console.log("Features Top Rated Movies loaded:", topMovies);
 
     } catch (error) {
         console.error("Features Top Rated Error:", error);
