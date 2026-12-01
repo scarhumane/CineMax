@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/../04 - Homepage/functions.php";
+require_once __DIR__ . "/../04 - Homepage/catalog_bridge.php";
 require_once __DIR__ . "/../04 - Homepage/movie_ratings_store.php";
 require_once __DIR__ . "/admin_auth.php";
 require_once __DIR__ . "/admin_lib.php";
@@ -22,13 +23,13 @@ function admin_movies_respond(array $payload, int $status = 200): void
     exit;
 }
 
-function admin_movies_with_average_ratings(array $movies): array
+function admin_movies_with_average_ratings(array $movies, bool $markReviewedMovies = false): array
 {
     if (!function_exists("cinemax_movies_with_average_ratings")) {
         return $movies;
     }
 
-    return cinemax_movies_with_average_ratings($movies);
+    return cinemax_movies_with_average_ratings($movies, $markReviewedMovies);
 }
 
 function admin_movies_clean_image(mixed $value): string
@@ -115,11 +116,11 @@ if (!in_array($method, ["GET", "POST", "DELETE"], true)) {
     admin_movies_respond(["error" => "Unsupported request method."], 405);
 }
 
-if (($_SESSION["logged_in"] ?? false) !== true) {
+if ($method !== "GET" && ($_SESSION["logged_in"] ?? false) !== true) {
     admin_movies_respond(["error" => "Please sign in first."], 401);
 }
 
-if (!current_user_is_admin()) {
+if ($method !== "GET" && !current_user_is_admin()) {
     admin_movies_respond(["error" => "Administrator access is required."], 403);
 }
 
@@ -174,7 +175,11 @@ if ($method === "GET") {
     flock($handle, LOCK_UN);
     fclose($handle);
     try {
-        $movies = admin_movies_with_average_ratings($movies);
+        $isAdmin = current_user_is_admin();
+        $movies = admin_movies_with_average_ratings($movies, $isAdmin);
+        if (!$isAdmin) {
+            $movies = cinemax_remove_hidden($movies, cinemax_hidden_movie_ids());
+        }
     } catch (RuntimeException $error) {
         error_log("Unable to load average movie ratings: " . $error->getMessage());
         admin_movies_respond(["error" => "Unable to load saved movie ratings."], 500);
@@ -387,7 +392,7 @@ if ($logEvent !== null) {
 }
 
 try {
-    $movies = admin_movies_with_average_ratings($movies);
+    $movies = admin_movies_with_average_ratings($movies, true);
 } catch (RuntimeException $error) {
     error_log("Unable to load average movie ratings: " . $error->getMessage());
     admin_movies_respond(["error" => "Unable to load saved movie ratings."], 500);

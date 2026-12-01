@@ -61,7 +61,7 @@ function renderRows() {
     rows.innerHTML = list.map(r => `
         <tr>
             <td>${esc(r.title)}</td>
-            <td>${esc(r.username || r.name || "Unknown")}</td>
+            <td>${renderReviewUser(r)}</td>
             <td><span class="badge ${r.rating <= 1 ? "badge-bad" : r.rating >= 4 ? "badge-ok" : "badge-warn"}">${r.rating} / 5</span></td>
             <td class="text-cell">${esc(r.text)}</td>
             <td class="mono">${esc(when(r.created))}</td>
@@ -74,6 +74,16 @@ function renderRows() {
                 </div>
             </td>
         </tr>`).join("");
+}
+
+function renderReviewUser(review) {
+        const name = String(review.username || review.name || "Unknown");
+        const initial = name.trim().charAt(0).toUpperCase() || "U";
+        const avatar = review.profile_photo
+            ? `<img class="review-user-avatar" src="${esc(review.profile_photo)}" alt="">`
+            : `<span class="review-user-avatar review-user-avatar-fallback" aria-hidden="true">${esc(initial)}</span>`;
+
+        return `<div class="review-user">${avatar}<span>${esc(name)}</span></div>`;
 }
 
 async function load() {

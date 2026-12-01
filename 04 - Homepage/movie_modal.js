@@ -605,7 +605,9 @@ function renderCommunityReviews(reviews, movieId, kind) {
         <article class="community-review" data-review-id="${escapeHTML(review.id)}">
             <div class="community-review-top">
                 <div class="reviewer-avatar" aria-hidden="true">
-                    ${escapeHTML(String(review.name || "U").trim().charAt(0).toUpperCase())}
+                    ${review.photo
+                        ? `<img src="${escapeHTML(review.photo)}" alt="">`
+                        : escapeHTML(String(review.name || "U").trim().charAt(0).toUpperCase())}
                 </div>
                 <div class="reviewer-details">
                     <strong>${escapeHTML(review.name || "CineMax member")}</strong>
@@ -727,6 +729,8 @@ async function saveMovieReview(form) {
     const feedback = form.querySelector("[data-review-feedback]");
     const rating = Number(getPersonalRatings()[String(movieId)] || 0);
     const text = form.elements.text.value.trim();
+    const movie = getMovie(movieId);
+    const movieTitle = movie?.title || movie?.name || "";
 
     if (rating < 1 || rating > 5) {
         if (feedback) feedback.textContent = "Please choose a rating in the Your Rating section above first.";
@@ -747,6 +751,14 @@ async function saveMovieReview(form) {
             body: JSON.stringify({
                 kind,
                 movie_id: movieId,
+                movie_title: movieTitle,
+                movie_metadata: movie ? {
+                    year: movie.year,
+                    genres: movie.genres,
+                    poster: movie.poster,
+                    backdrop: movie.backdrop,
+                    description: movie.description
+                } : {},
                 rating,
                 text
             })
@@ -762,7 +774,6 @@ async function saveMovieReview(form) {
 
         // Posting/updating a review also updates the existing personal rating.
         savePersonalRating(movieId, rating);
-        const movie = getMovie(movieId);
         const personalSection = document.querySelector(
             ".personal-rating-section"
         );

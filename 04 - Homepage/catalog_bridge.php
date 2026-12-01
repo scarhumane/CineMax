@@ -24,8 +24,7 @@ function cinemax_catalog_movies(): array
     $movies = [];
 
     foreach (is_array($data["movies"] ?? null) ? $data["movies"] : [] as $movie) {
-        // Reviews and watchlists only accept numeric ids, so only those can be shown.
-        if (is_array($movie) && preg_match('/^[1-9][0-9]{0,7}$/', (string) ($movie["id"] ?? ""))) {
+        if (is_array($movie) && cinemax_catalog_tmdb_id($movie["id"] ?? null) !== null) {
             $movies[] = $movie;
         }
     }
@@ -33,10 +32,22 @@ function cinemax_catalog_movies(): array
     return $movies;
 }
 
+function cinemax_catalog_tmdb_id(mixed $id): ?int
+{
+    if (is_string($id) || is_int($id)) {
+        $id = trim((string) $id);
+        if (preg_match('/^(?:tmdb-)?([1-9][0-9]{0,7})$/i', $id, $match)) {
+            return (int) $match[1];
+        }
+    }
+
+    return null;
+}
+
 function cinemax_catalog_find(int $id): ?array
 {
     foreach (cinemax_catalog_movies() as $movie) {
-        if ((string) $movie["id"] === (string) $id) {
+        if (cinemax_catalog_tmdb_id($movie["id"] ?? null) === $id) {
             return $movie;
         }
     }
@@ -74,6 +85,11 @@ function cinemax_catalog_trailer(array $movie): ?array
 
 function cinemax_catalog_to_tmdb(array $movie): array
 {
+    $id = cinemax_catalog_tmdb_id($movie["id"] ?? null);
+    if ($id === null) {
+        throw new InvalidArgumentException("Catalog movie has an invalid TMDB ID.");
+    }
+
     $year = (string) ($movie["year"] ?? "");
     $crew = [];
     $cast = [];
@@ -107,7 +123,7 @@ function cinemax_catalog_to_tmdb(array $movie): array
     $trailer = cinemax_catalog_trailer($movie);
 
     return [
-        "id"             => (int) $movie["id"],
+        "id"             => $id,
         "title"          => (string) ($movie["title"] ?? "Untitled"),
         "release_date"   => preg_match('/^\d{4}$/', $year) ? $year . "-01-01" : "",
         "overview"       => (string) ($movie["description"] ?? ""),
@@ -146,6 +162,15 @@ function cinemax_remove_hidden(array $items, array $hidden): array
 {
     return array_values(array_filter(
         $items,
-        static fn($item) => !is_array($item) || !isset($hidden[(string) ($item["id"] ?? "")])
+        static function ($item) use ($hidden): bool {
+            if (!is_array($item)) {
+                return true;
+            }
+
+            $id = (string) ($item["id"] ?? "");
+            $tmdbId = preg_replace('/^tmdb-/i', "", $id) ?? $id;
+
+            return !isset($hidden[$id]) && !isset($hidden[$tmdbId]);
+        }
     ));
 }

@@ -29,10 +29,8 @@ if (!is_file($usersFile)) {
 $username = ask("Admin username: ");
 $email = ask("Admin email: ");
 echo "Note: the password will be visible while you type." . PHP_EOL;
-echo "Admin password (at least 8 characters): ";
-$password = rtrim((string) fgets(STDIN), "\r\n");
-echo "Type the password again: ";
-$confirm = rtrim((string) fgets(STDIN), "\r\n");
+$password = ask("Admin password (at least 8 characters): ");
+$confirm = ask("Type the password again: ");
 
 if ($username === "" || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
     stop("Enter a username and a valid email address.");

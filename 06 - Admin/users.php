@@ -97,4 +97,4 @@ admin_page_start("Users", "users");
     </form>
 </dialog>
 
-<?php admin_page_end(["users.js"]); ?>
+<?php admin_page_end(["users.js?v=member-profile-photos-20261201"]); ?>

@@ -53,6 +53,26 @@ function admin_attempt_allowed(string $file): bool
     return $allowed;
 }
 
+function admin_password_matches(string $password, string $stored): bool
+{
+    if (str_starts_with($stored, "pbkdf2_sha256$")) {
+        $parts = explode("$", $stored);
+        if (count($parts) !== 4 || !ctype_digit($parts[1]) || $parts[1] < 100000) {
+            return false;
+        }
+
+        $expected = base64_decode($parts[3], true);
+        if ($expected === false) {
+            return false;
+        }
+
+        $actual = hash_pbkdf2("sha256", $password, $parts[2], (int) $parts[1], strlen($expected), true);
+        return hash_equals($expected, $actual);
+    }
+
+    return password_verify($password, $stored);
+}
+
 function find_admin(string $login, string $password): ?array
 {
     $usersFile = __DIR__ . "/../03 - Data/users.json";
@@ -69,7 +89,7 @@ function find_admin(string $login, string $password): ?array
             strcasecmp((string) ($user["username"] ?? ""), $login) === 0 ||
             strcasecmp((string) ($user["email"] ?? ""), $login) === 0
         ) {
-            $valid = password_verify($password, (string) ($user["password"] ?? ""));
+            $valid = admin_password_matches($password, (string) ($user["password"] ?? ""));
 
             return $valid && ($user["role"] ?? "") === "admin" ? $user : null;
         }

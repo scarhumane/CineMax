@@ -37,7 +37,11 @@ function renderMovies(movies) {
                                 ${movie.poster
                                     ? `<img class="thumb" src="${esc(movie.poster)}" alt="" loading="lazy">`
                                     : '<span class="thumb" aria-hidden="true"></span>'}
-                                <div><strong>${esc(movie.title)}</strong><span class="mono">ID ${esc(movie.id)}</span></div>
+                                <div>
+                                    <strong>${esc(movie.title)}</strong>
+                                    <span class="mono">ID ${esc(movie.id)}</span>
+                                    ${movie.is_reviewed ? '<small class="movie-reviewed-badge">Reviewed</small>' : ""}
+                                </div>
                             </div>
                         </td>
                         <td>${esc(movie.year || "—")}</td>

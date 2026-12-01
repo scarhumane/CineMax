@@ -47,6 +47,15 @@ function admin_user_events(int $limit = 0): array
 
 /* ---------- Titles and users ---------- */
 
+function admin_normalize_movie_id(string $id): string
+{
+    if (preg_match('/^(?:tmdb[-_:])?([0-9]+)$/i', trim($id), $match)) {
+        return $match[1];
+    }
+
+    return trim($id);
+}
+
 // "movie:603" => "The Matrix", from the catalog and from saved watchlists.
 function admin_movie_titles(): array
 {
@@ -55,7 +64,8 @@ function admin_movie_titles(): array
     foreach (admin_read_json(admin_data_path("watchlists.json")) as $list) {
         foreach (is_array($list) ? $list : [] as $movie) {
             if (is_array($movie) && isset($movie["id"], $movie["title"])) {
-                $titles["movie:" . $movie["id"]] = (string) $movie["title"];
+                $id = admin_normalize_movie_id((string) $movie["id"]);
+                $titles["movie:" . $id] = (string) $movie["title"];
             }
         }
     }
@@ -63,7 +73,8 @@ function admin_movie_titles(): array
     $catalog = admin_read_json(admin_data_path("admin_movies.json"), ["movies" => []]);
     foreach (is_array($catalog["movies"] ?? null) ? $catalog["movies"] : [] as $movie) {
         if (is_array($movie) && isset($movie["id"], $movie["title"])) {
-            $titles["movie:" . $movie["id"]] = (string) $movie["title"];
+            $id = admin_normalize_movie_id((string) $movie["id"]);
+            $titles["movie:" . $id] = (string) $movie["title"];
         }
     }
 
@@ -86,6 +97,37 @@ function admin_user_key_map(): array
     return $map;
 }
 
+function admin_user_photo_map(): array
+{
+    $map = [];
+    $data = admin_read_json(admin_users_file(), ["users" => []]);
+
+    foreach ($data["users"] ?? [] as $user) {
+        if (!is_array($user)) {
+            continue;
+        }
+
+        $username = trim((string) ($user["username"] ?? ""));
+        $photo = (string) ($user["profile_photo"] ?? "");
+        if (
+            $username === ""
+            || !preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $photo)
+        ) {
+            continue;
+        }
+
+        $photoPath = dirname(__DIR__)
+            . DIRECTORY_SEPARATOR . "03 - Data"
+            . DIRECTORY_SEPARATOR . "profile_photos"
+            . DIRECTORY_SEPARATOR . basename($photo);
+        if (is_file($photoPath)) {
+            $map[hash("sha256", strtolower($username))] = $photo;
+        }
+    }
+
+    return $map;
+}
+
 /* ---------- Reviews ---------- */
 
 function admin_reviews_directory(): string
@@ -97,11 +139,12 @@ function admin_reviews_directory(): string
 function admin_all_reviews(): array
 {
     $users = admin_user_key_map();
+    $photos = admin_user_photo_map();
     $titles = admin_movie_titles();
     $reviews = [];
 
     foreach (glob(admin_reviews_directory() . "/*.json") ?: [] as $file) {
-        if (!preg_match('/^(movie|tv)_([1-9][0-9]{0,7})\.json$/', basename($file), $match)) {
+        if (!preg_match('/^(movie|tv)_([A-Za-z0-9_-]{1,80})\.json$/', basename($file), $match)) {
             continue;
         }
 
@@ -116,14 +159,18 @@ function admin_all_reviews(): array
             }
 
             $key = (string) $review["user_key"];
+            $reviewTitle = trim((string) ($review["movie_title"] ?? ""));
+            $title = $titles[$match[1] . ":" . $match[2]]
+                ?? ($reviewTitle !== "" ? $reviewTitle : ucfirst($match[1]) . " #" . $match[2]);
 
             $reviews[] = [
                 "id"       => (string) $review["id"],
                 "kind"     => $match[1],
                 "title_id" => $match[2],
-                "title"    => $titles[$match[1] . ":" . $match[2]] ?? ucfirst($match[1]) . " #" . $match[2],
+                "title"    => $title,
                 "user_key" => $key,
                 "username" => $users[$key] ?? "",
+                "profile_photo" => $photos[$key] ?? "",
                 "name"     => (string) ($review["name"] ?? ""),
                 "rating"   => (int) ($review["rating"] ?? 0),
                 "text"     => (string) ($review["text"] ?? ""),

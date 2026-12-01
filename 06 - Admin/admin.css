@@ -275,6 +275,21 @@ a.nav-item:hover { background: rgba(214, 233, 245, 0.06); color: var(--text); }
 .person strong { display: block; }
 .person span { color: var(--muted); font-size: 13px; }
 
+.person .movie-reviewed-badge {
+    display: inline-block;
+    margin-top: 5px;
+    padding: 2px 7px;
+    border: 1px solid rgba(92, 195, 220, 0.4);
+    border-radius: 999px;
+    color: var(--cyan);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.review-user { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.review-user-avatar { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; object-fit: cover; background: var(--raised); color: var(--text); font-weight: 700; }
+.review-user-avatar-fallback { border: 1px solid var(--line); }
+
 .thumb { width: 38px; height: 56px; border-radius: 4px; background: var(--raised); object-fit: cover; }
 .mono { color: var(--muted); font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
 
@@ -590,8 +605,29 @@ a.nav-item.is-active:hover {
 }
 
 .person .avatar {
+    display: grid;
+    flex: 0 0 48px;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 50%;
     color: var(--cyan);
     font-size: 20px;
+}
+
+.person .avatar img {
+    display: block;
+    width: 100% !important;
+    min-width: 100%;
+    max-width: none;
+    height: 100% !important;
+    min-height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .mobile-bar { background: rgba(5, 10, 20, 0.9); }
@@ -969,8 +1005,12 @@ input[type="radio"]:focus-visible { outline: 2px solid var(--cyan); }
 .ov-avatar {
     display: grid;
     place-items: center;
+    flex: none;
     width: 38px;
+    min-width: 38px;
     height: 38px;
+    min-height: 38px;
+    overflow: hidden;
     border: 1px solid rgba(92, 195, 220, 0.4);
     border-radius: 50%;
     background: rgba(92, 195, 220, 0.08);
@@ -978,6 +1018,17 @@ input[type="radio"]:focus-visible { outline: 2px solid var(--cyan); }
     font-family: var(--serif);
     font-size: 18px;
     font-weight: 600;
+}
+
+.ov-avatar img {
+    display: block;
+    width: 100%;
+    min-width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .ov-member-info { display: flex; flex-direction: column; min-width: 0; }

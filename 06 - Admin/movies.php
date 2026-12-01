@@ -8,7 +8,7 @@ admin_page_start("Movies", "movies");
 <header class="page-head">
     <div>
         <h1>Movies</h1>
-        <p class="lede">The movies you've added to CineMax. Remove one here and it's removed from this website only, not from TMDB.</p>
+        <p class="lede">Your CineMax catalog, including movies automatically added when a member reviews them.</p>
     </div>
     <div class="head-actions">
         <a href="hidden_movies.php" class="button">

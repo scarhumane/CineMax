@@ -38,7 +38,7 @@ try {
         $reviewId = (string) ($input["id"] ?? "");
 
         if (!in_array($kind, ["movie", "tv"], true)
-            || !preg_match('/^[1-9][0-9]{0,7}$/', $titleId)
+            || !preg_match('/^[A-Za-z0-9_-]{1,80}$/', $titleId)
             || $reviewId === "") {
             throw new AdminInputError("Invalid review.", 400);
         }
@@ -76,7 +76,7 @@ try {
 
         $removed = 0;
         foreach (glob(admin_reviews_directory() . "/*.json") ?: [] as $file) {
-            if (!preg_match('/^(movie|tv)_[1-9][0-9]{0,7}\.json$/', basename($file))) {
+            if (!preg_match('/^(movie|tv)_[A-Za-z0-9_-]{1,80}\.json$/', basename($file))) {
                 continue;
             }
 

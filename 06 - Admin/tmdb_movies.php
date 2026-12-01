@@ -145,7 +145,7 @@ try {
         tmdb_movies_respond([
             "success" => true,
             "movie" => [
-                "id" => (string) $movieId,
+                "id" => "tmdb-" . $movieId,
                 "title" => $data["title"],
                 "year" => is_string($releaseDate) && preg_match('/^\d{4}/', $releaseDate)
                     ? substr($releaseDate, 0, 4)

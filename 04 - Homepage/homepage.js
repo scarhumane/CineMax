@@ -966,7 +966,9 @@ function renderCommunityReviews(reviews, movieId, kind) {
         <article class="community-review" data-review-id="${escapeHTML(review.id)}">
             <div class="community-review-top">
                 <div class="reviewer-avatar" aria-hidden="true">
-                    ${escapeHTML(String(review.name || "U").trim().charAt(0).toUpperCase())}
+                    ${review.photo
+                        ? `<img src="${escapeHTML(review.photo)}" alt="">`
+                        : escapeHTML(String(review.name || "U").trim().charAt(0).toUpperCase())}
                 </div>
                 <div class="reviewer-details">
                     <strong>${escapeHTML(review.name || "CineMax member")}</strong>
@@ -1088,6 +1090,8 @@ async function saveMovieReview(form) {
     const feedback = form.querySelector("[data-review-feedback]");
     const rating = Number(getPersonalRatings()[String(movieId)] || 0);
     const text = form.elements.text.value.trim();
+    const movie = getMovie(movieId);
+    const movieTitle = movie?.title || movie?.name || "";
 
     if (rating < 1 || rating > 5) {
         if (feedback) feedback.textContent = "Please choose a rating in the Your Rating section above first.";
@@ -1108,6 +1112,14 @@ async function saveMovieReview(form) {
             body: JSON.stringify({
                 kind,
                 movie_id: movieId,
+                movie_title: movieTitle,
+                movie_metadata: movie ? {
+                    year: movie.year,
+                    genres: movie.genres,
+                    poster: movie.poster,
+                    backdrop: movie.backdrop,
+                    description: movie.description
+                } : {},
                 rating,
                 text
             })
@@ -1123,7 +1135,6 @@ async function saveMovieReview(form) {
 
         // Posting/updating a review also updates the existing personal rating.
         savePersonalRating(movieId, rating);
-        const movie = getMovie(movieId);
         const personalSection = document.querySelector(
             ".personal-rating-section"
         );
@@ -1590,6 +1601,13 @@ function renderMovieDetails(movie, details) {
     const button = body.querySelector(".modal-watch");
 
     updateWatchButton(button, watchlistMovie);
+
+    // On the Watchlist page the card already has a remove button,
+    // so a saved movie doesn't need a second one in the popup.
+    if ($("watchlist-movies") && isSaved(watchlistMovie.id)) {
+        button.hidden = true;
+        button.style.display = "none";
+    }
 
     button.dataset.movieId = watchlistMovie.id;
     button.addEventListener("click", async () => {
@@ -2842,6 +2860,27 @@ function readPlayerSnapshot(player) {
     }
 }
 
+function trackWatchedGenres(movie) {
+    const account = document.querySelector(".profile-menu");
+    const plan = String(account?.dataset.accountPlan || "");
+    const movieId = String(movie?.id || "");
+    const genres = (Array.isArray(movie?.genres) ? movie.genres : [])
+        .map(genre => typeof genre === "string" ? genre : genre?.name)
+        .filter(genre => typeof genre === "string" && genre.trim());
+    if (!account || !["basic", "plus", "ultimate"].includes(plan) || !/^\d+$/.test(movieId) || !genres.length) return;
+    if (trackedGenreMovies.has(movieId)) return;
+    trackedGenreMovies.add(movieId);
+    fetch("watched_genres_api.php", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ movie_id: movieId, genres })
+    }).then(response => response.json()).then(data => {
+        if (Array.isArray(data.top_genres)) account.dataset.mostWatchedGenres = JSON.stringify(data.top_genres);
+    }).catch(error => console.warn("Unable to update watched genres:", error));
+}
+
+const trackedGenreMovies = new Set();
 function startContinueTracker(source, player, movie) {
     // Only real TMDB movies (numeric IDs) are tracked, not the sample fallbacks.
     if (!movie || !/^\d+$/.test(String(movie.id)) || !movie.title) {
@@ -2866,6 +2905,7 @@ function startContinueTracker(source, player, movie) {
             year: movie.year === undefined || movie.year === null ? "" : String(movie.year),
             poster,
             backdrop,
+            genres: Array.isArray(movie.genres) ? movie.genres : [],
             mediaType: movie.mediaType === "tv" ? "tv" : "movie"
         },
         timer: 0,
@@ -2964,6 +3004,7 @@ function continueStateChange(tracker, state) {
             return;
         }
 
+        trackWatchedGenres(tracker.movie);
         // The first PLAYING state is what adds the movie to Continue Watching.
         tracker.added = true;
         persistContinue(tracker, snapshot, { repaint: false });

@@ -2,6 +2,7 @@
 
 require_once __DIR__ . "/profile_menu.php";
 require_once __DIR__ . "/../06 - Admin/cinemax_shared.php";
+require_once __DIR__ . "/../06 - Admin/admin_auth.php";
 
 // Save PHP errors where the admin dashboard (Settings > System errors) can read them.
 ini_set("log_errors", "1");
@@ -254,7 +255,7 @@ function current_user_name(): string
 {
     start_session();
 
-    foreach (["username", "first_name", "name"] as $key) {
+    foreach (["display_name", "username", "first_name", "name"] as $key) {
         $name = $_SESSION[$key] ?? null;
 
         if (is_string($name) && trim($name) !== "") {
@@ -300,6 +301,115 @@ function current_user_plan(): string
         default:
             return "No Active Plan";
     }
+}
+
+function current_user_plan_key(): string
+{
+    start_session();
+
+    if (session_is_admin()) {
+        return "admin";
+    }
+
+    $plan = preg_replace(
+        '/[^a-z]/',
+        '',
+        strtolower(trim((string) ($_SESSION["subscription_plan"] ?? "")))
+    ) ?? "";
+
+    return match ($plan) {
+        "basic", "cinemaxbasic" => "basic",
+        "plus", "cineplus", "cinemaxplus" => "plus",
+        "ultimate", "cinemaxultimate" => "ultimate",
+        default => "",
+    };
+}
+
+function current_user_collection_limit(): ?int
+{
+    return match (current_user_plan_key()) {
+        "plus" => 2,
+        "ultimate" => null,
+        default => 0,
+    };
+}
+
+function current_user_watchlist_limit(): ?int
+{
+    return match (current_user_plan_key()) {
+        "basic" => 10,
+        "plus" => 50,
+        "ultimate" => null,
+        default => 0,
+    };
+}
+
+function current_user_can_rate_movies(): bool
+{
+    return in_array(current_user_plan_key(), ["plus", "ultimate"], true);
+}
+
+function current_user_profile_photo(): string
+{
+    start_session();
+
+    $photo = $_SESSION["profile_photo"] ?? "";
+
+    return is_string($photo)
+        && preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $photo)
+            ? $photo
+            : "";
+}
+
+function current_user_top_genres(): array
+{
+    start_session();
+
+    $username = strtolower(trim((string) ($_SESSION["username"] ?? "")));
+    if ($username === "") {
+        return [];
+    }
+
+    $historyFile = __DIR__ . "/../03 - Data/watched_genres.json";
+    $history = is_readable($historyFile)
+        ? json_decode((string) file_get_contents($historyFile), true)
+        : null;
+    $watchedMovies = is_array($history) && is_array($history[$username] ?? null)
+        ? $history[$username]
+        : [];
+    $genreCounts = [];
+
+    foreach ($watchedMovies as $genres) {
+        if (!is_array($genres)) {
+            continue;
+        }
+
+        foreach (array_unique($genres) as $genre) {
+            if (is_string($genre) && trim($genre) !== "") {
+                $genreCounts[$genre] = ($genreCounts[$genre] ?? 0) + 1;
+            }
+        }
+    }
+
+    uksort(
+        $genreCounts,
+        static fn(string $first, string $second): int =>
+            ($genreCounts[$second] <=> $genreCounts[$first])
+            ?: strcasecmp($first, $second)
+    );
+
+    return array_slice(array_keys($genreCounts), 0, 3);
+}
+
+function cinemax_utf8_length(string $value): int
+{
+    if (function_exists("mb_strlen")) {
+        return mb_strlen($value, "UTF-8");
+    }
+
+    $length = preg_match_all('/./us', $value);
+
+    return $length === false ? strlen($value) : $length;
 }
 
 
@@ -349,11 +459,13 @@ function render_homepage(): void
 }
 
 
-function render_page(string $filename): void
+function render_page(string $filename, array $replacements = []): void
 {
     start_session();
 
-    $file = __DIR__ . "/" . $filename;
+    $file = $filename === "admin_movies.html"
+        ? __DIR__ . "/../06 - Admin/admin_movies.html"
+        : __DIR__ . "/" . $filename;
 
     if (!is_file($file) || !is_readable($file)) {
         http_response_code(404);
@@ -369,27 +481,25 @@ function render_page(string $filename): void
 
     $name = current_user_name();
 
-    $html = str_replace(
-        [
-            "{{profile_name}}",
-            "{{profile_initial}}",
-            "{{profile_plan}}",
-            "{{profile_menu}}",
-            "{{current_year}}",
-            "{{announcement}}",
-            "{{billing_notice}}"
-        ],
-        [
-            e($name),
-            e(first_letter($name)),
-            e(current_user_plan()),
-            render_profile_menu(),
-            date("Y"),
-            cinemax_announcement_html(),
-            render_billing_notice()
-        ],
-        $html
-    );
+    $values = [
+        "{{profile_name}}" => e($name),
+        "{{profile_initial}}" => e(first_letter($name)),
+        "{{profile_plan}}" => e(current_user_plan()),
+        "{{profile_menu}}" => render_profile_menu(),
+        "{{admin_csrf_token}}" => e(admin_csrf_token()),
+        "{{current_year}}" => date("Y"),
+        "{{movie_navigation}}" => '<a href="movies.php">Movies</a>'
+            . '<a href="genres.php">Genres</a>'
+            . '<a href="people.php">People</a>',
+        "{{announcement}}" => cinemax_announcement_html(),
+        "{{billing_notice}}" => render_billing_notice()
+    ];
+
+    foreach ($replacements as $key => $value) {
+        $values["{{" . $key . "}}"] = (string) $value;
+    }
+
+    $html = str_replace(array_keys($values), array_values($values), $html);
 
     echo $html;
 }
