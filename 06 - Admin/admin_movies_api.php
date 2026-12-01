@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . "/../04 - Homepage/functions.php";
+require_once __DIR__ . "/../04 - Homepage/catalog_bridge.php";
 require_once __DIR__ . "/../04 - Homepage/movie_ratings_store.php";
 require_once __DIR__ . "/admin_auth.php";
 require_once __DIR__ . "/admin_lib.php";
@@ -175,6 +176,9 @@ if ($method === "GET") {
     fclose($handle);
     try {
         $movies = admin_movies_with_average_ratings($movies);
+        if (!current_user_is_admin()) {
+            $movies = cinemax_remove_hidden($movies, cinemax_hidden_movie_ids());
+        }
     } catch (RuntimeException $error) {
         error_log("Unable to load average movie ratings: " . $error->getMessage());
         admin_movies_respond(["error" => "Unable to load saved movie ratings."], 500);

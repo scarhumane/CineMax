@@ -465,7 +465,9 @@ function renderCast(cast) {
                             aria-label="View details for ${escapeHTML(person.name)}">
                         ${person.profile_path
                             ? `<img
-                                src="${TMDB_IMAGE_BASE}w185${escapeHTML(person.profile_path)}"
+                                src="${escapeHTML(person.profile_path.startsWith("http")
+                                    ? person.profile_path
+                                    : TMDB_IMAGE_BASE + "w185" + person.profile_path)}"
                                 alt="${escapeHTML(person.name)}"
                                 loading="lazy">`
                             : `<div class="cast-placeholder">
@@ -604,13 +606,19 @@ function renderCommunityReviews(reviews, movieId, kind) {
     return reviews.map(review => `
         <article class="community-review" data-review-id="${escapeHTML(review.id)}">
             <div class="community-review-top">
-                <div class="reviewer-avatar" aria-hidden="true">
-                    ${escapeHTML(String(review.name || "U").trim().charAt(0).toUpperCase())}
-                </div>
-                <div class="reviewer-details">
-                    <strong>${escapeHTML(review.name || "CineMax member")}</strong>
-                    <span>${escapeHTML(formatReviewDate(review.created))}</span>
-                </div>
+                <button type="button"
+                        class="reviewer-profile-trigger"
+                        data-reviewer-profile="${escapeHTML(review.profile_id || "")}"
+                        aria-label="View ${escapeHTML(review.name || "CineMax member")} profile"
+                        ${review.profile_id ? "" : "disabled"}>
+                    <span class="reviewer-avatar" aria-hidden="true">${review.photo
+                        ? `<img src="${escapeHTML(review.photo)}" alt="">`
+                        : escapeHTML(String(review.name || "U").trim().charAt(0).toUpperCase())}</span>
+                    <span class="reviewer-details">
+                        <strong>${escapeHTML(review.name || "CineMax member")}${review.plan ? ` (${escapeHTML(review.plan.replace(/^CineMax\s+/, ""))})` : ""}</strong>
+                        <span>${escapeHTML(formatReviewDate(review.created))}</span>
+                    </span>
+                </button>
                 <span class="community-review-rating" aria-label="${Number(review.rating)} out of 5 stars">
                     ${"★".repeat(Math.max(0, Math.min(5, Number(review.rating) || 0)))}
                     <small>${Number(review.rating)}/5</small>
@@ -631,6 +639,97 @@ function renderCommunityReviews(reviews, movieId, kind) {
             ` : ""}
         </article>
     `).join("");
+}
+
+function layoutReviewerCollections(container) {
+    if (!container) return;
+    const cards = Array.from(container.querySelectorAll(".reviewer-public-collection"));
+    if (!cards.length) return;
+
+    const gap = Number.parseFloat(getComputedStyle(container).gap) || 14;
+    const minCardWidth = 320;
+    const columns = Math.max(1, Math.min(cards.length, Math.floor((container.clientWidth + gap) / (minCardWidth + gap))));
+    const stacks = Array.from({ length: columns }, () => {
+        const stack = document.createElement("div");
+        stack.className = "reviewer-public-collection-column";
+        return stack;
+    });
+
+    container.replaceChildren(...stacks);
+    cards.forEach((card, index) => stacks[index % columns].appendChild(card));
+}
+
+window.addEventListener("resize", () => {
+    document.querySelectorAll(".reviewer-public-collections").forEach(layoutReviewerCollections);
+});
+
+async function openReviewerProfileDialog(profileId) {
+    if (!profileId) return;
+
+    let overlay = document.getElementById("reviewer-profile-dialog");
+    if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "reviewer-profile-dialog";
+        overlay.className = "reviewer-profile-overlay";
+        overlay.setAttribute("role", "dialog");
+        overlay.setAttribute("aria-modal", "true");
+        overlay.setAttribute("aria-labelledby", "reviewer-profile-name");
+        document.body.appendChild(overlay);
+    }
+
+    overlay.innerHTML = '<div class="reviewer-profile-backdrop" data-reviewer-profile-close></div><section class="reviewer-profile-card"><button type="button" class="reviewer-profile-close" data-reviewer-profile-close aria-label="Close profile">&times;</button><p class="modal-muted">Loading account profile...</p></section>';
+    overlay.hidden = false;
+
+    try {
+        const response = await fetch(`reviewer_profile.php?profile_id=${encodeURIComponent(profileId)}`, {
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.profile) {
+            throw new Error(data.error || "Unable to load this account profile.");
+        }
+
+        const { name, photo, banner, plan, favorite_genres: favoriteGenres = [], most_watched_genres: mostWatchedGenres = [], collections = [] } = data.profile;
+        const avatar = photo
+            ? `<img src="${escapeHTML(photo)}" alt="${escapeHTML(name)} profile photo">`
+            : `<span>${escapeHTML(String(name || "U").trim().charAt(0).toUpperCase())}</span>`;
+        const genreChips = values => Array.isArray(values) && values.length
+            ? values.map(genre => `<span class="account-genre-chip">${escapeHTML(genre)}</span>`).join("")
+            : '<p class="account-muted">No genres to show yet.</p>';
+        const collectionCards = (Array.isArray(collections) ? collections : []).map(collection => {
+            const movies = Array.isArray(collection.movies) ? collection.movies : [];
+            const visible = movies.slice(0, movies.length > 6 ? 5 : 6);
+            const remaining = movies.length - visible.length;
+            return `<article class="reviewer-public-collection">
+                ${collection.poster ? `<img class="reviewer-public-collection-cover" src="${escapeHTML(collection.poster)}" alt="" loading="lazy">` : ""}
+                <div class="reviewer-public-collection-heading"><div><h4>${escapeHTML(collection.name || "Collection")}</h4>${collection.description ? `<p>${escapeHTML(collection.description)}</p>` : ""}</div><span>${movies.length} ${movies.length === 1 ? "movie" : "movies"}</span></div>
+                <div class="reviewer-public-collection-posters">
+                    ${visible.map(movie => `<div class="reviewer-public-collection-movie">${movie.poster ? `<img src="${escapeHTML(movie.poster)}" alt="${escapeHTML(movie.title || "Movie")} poster" loading="lazy">` : `<div class="reviewer-public-collection-placeholder"></div>`}<span>${escapeHTML(movie.title || "Untitled")}</span></div>`).join("")}
+                    ${remaining ? `<button type="button" class="reviewer-public-collection-more" data-expand-public-collection data-remaining="${remaining}" aria-expanded="false">+${remaining} more</button><div class="reviewer-public-collection-extra" hidden>${movies.slice(visible.length).map(movie => `<div class="reviewer-public-collection-movie">${movie.poster ? `<img src="${escapeHTML(movie.poster)}" alt="${escapeHTML(movie.title || "Movie")} poster" loading="lazy">` : `<div class="reviewer-public-collection-placeholder"></div>`}<span>${escapeHTML(movie.title || "Untitled")}</span></div>`).join("")}</div>` : ""}
+                </div>
+            </article>`;
+        }).join("");
+
+        overlay.innerHTML = `<div class="reviewer-profile-backdrop" data-reviewer-profile-close></div>
+            <section class="reviewer-profile-card">
+                <button type="button" class="reviewer-profile-close" data-reviewer-profile-close aria-label="Close profile">&times;</button>
+                <div class="reviewer-account-header">
+                    ${banner ? `<img class="reviewer-profile-banner" src="${escapeHTML(banner)}" alt="">` : ""}
+                    <div class="reviewer-profile-avatar">${avatar}</div>
+                    <div class="reviewer-account-identity"><p class="account-eyebrow">CINEMAX MEMBER</p><h2 id="reviewer-profile-name">${escapeHTML(name || "CineMax member")}</h2><p class="reviewer-profile-plan">${escapeHTML(plan || "CineMax member")}</p></div>
+                </div>
+                ${["CineMax Plus", "CineMax Ultimate"].includes(plan) ? `<section class="reviewer-account-section"><h3>Favorite Genres</h3><div class="account-genre-list">${genreChips(favoriteGenres)}</div></section>` : ""}
+                <section class="reviewer-account-section"><h3>Most Watched Genres</h3><div class="account-genre-list">${genreChips(mostWatchedGenres)}</div></section>
+                ${collectionCards ? `<section class="reviewer-account-section"><h3>My Collections</h3><div class="reviewer-public-collections">${collectionCards}</div></section>` : ""}
+            </section>`;
+        layoutReviewerCollections(overlay.querySelector(".reviewer-public-collections"));
+        overlay.querySelector(".reviewer-profile-close")?.focus();
+    } catch (error) {
+        const card = overlay.querySelector(".reviewer-profile-card");
+        if (card) card.innerHTML = `<button type="button" class="reviewer-profile-close" data-reviewer-profile-close aria-label="Close profile">&times;</button><p role="alert">${escapeHTML(error.message)}</p>`;
+    }
 }
 
 function paintMovieReviews(section, data, movieId, kind) {
@@ -1166,6 +1265,7 @@ function renderMovieDetails(movie, details) {
                     data-continue-for="${escapeHTML(trackMovie.id)}"></div>`
             : ""}
 
+        <div class="modal-main-details">
         <h2 id="modal-title">
             ${escapeHTML(details.title || movie.title)}
         </h2>
@@ -1206,7 +1306,9 @@ function renderMovieDetails(movie, details) {
 
             <button type="button" class="modal-watch"></button>
         </div>
+        </div>
 
+        <div class="modal-lower-sections">
         ${renderPersonalRating(watchlistMovie)}
         ${renderProviders(details.watch_providers)}
         ${renderCast(cast)}
@@ -1217,6 +1319,7 @@ function renderMovieDetails(movie, details) {
         )}
 
         ${renderRecommendations(details.recommendations?.results)}
+        </div>
     `;
 
     loadMovieReviews(
@@ -1251,7 +1354,7 @@ function renderMovieDetails(movie, details) {
 }
 
 
-async function openModal(movie) {
+async function openModal(movie, suppliedDetails = null) {
     const modal = getModal();
 
     if (!modal || !movie) return;
@@ -1270,6 +1373,15 @@ async function openModal(movie) {
     modal.querySelector(".modal-panel")?.classList.remove("has-trailer");
 
     modal.hidden = true;
+
+    // Admin catalog movies already contain the details available to CineMax.
+    // Use them directly when a page supplies them instead of requiring a
+    // second TMDB lookup for a movie that is already in the local catalog.
+    if (suppliedDetails && typeof suppliedDetails === "object") {
+        renderMovieDetails(movie, suppliedDetails);
+        showModal();
+        return;
+    }
 
     try {
         const details = await fetchTMDB(
@@ -1950,11 +2062,15 @@ function formatPersonDate(value) {
         });
 }
 
-function personMovies(credits) {
+function personMovies(credits, catalogMovieIds = null) {
     const seen = new Set();
+    const catalogIdMap = Array.isArray(catalogMovieIds)
+        ? new Map(catalogMovieIds.map(id => [String(id).replace(/^tmdb-/i, ""), String(id)]))
+        : null;
 
     const movies = [...(credits?.cast || []), ...(credits?.crew || [])]
         .filter(item => item && item.id && (item.title || item.original_title))
+        .filter(item => !catalogIdMap || catalogIdMap.has(String(item.id).replace(/^tmdb-/i, "")))
         .sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0))
         .filter(item => {
             const key = String(item.id);
@@ -1964,7 +2080,14 @@ function personMovies(credits) {
 
             return true;
         })
-        .map(normalizeTMDBMovie)
+        .map(item => {
+            const movie = normalizeTMDBMovie(item);
+            if (!movie || !catalogIdMap) return movie;
+            return {
+                ...movie,
+                id: catalogIdMap.get(String(item.id).replace(/^tmdb-/i, "")) || movie.id
+            };
+        })
         .filter(Boolean);
 
     // Prefer movies that have a poster, unless that leaves too few.
@@ -1973,10 +2096,10 @@ function personMovies(credits) {
     return (withPoster.length >= 4 ? withPoster : movies).slice(0, 24);
 }
 
-function renderPersonSheet(data) {
+function renderPersonSheet(data, catalogMovieIds = null) {
     const person = data?.person || {};
     const name = person.name || "Unknown";
-    const movies = register(personMovies(data?.credits));
+    const movies = register(personMovies(data?.credits, catalogMovieIds));
     const age = personAge(person.birthday, person.deathday);
 
     const photo = person.profile_path
@@ -2081,7 +2204,7 @@ function ensurePersonOverlay() {
     return overlay;
 }
 
-async function openPerson(id, trigger) {
+async function openPerson(id, trigger, catalogMovieIds = null) {
     if (!/^\d+$/.test(String(id))) return;
 
     const request = ++personRequestNumber;
@@ -2102,11 +2225,27 @@ async function openPerson(id, trigger) {
     overlay.querySelector(".pd-close")?.focus();
 
     try {
-        const data = await fetchTMDB("person", { id });
+        const requests = [fetchTMDB("person", { id })];
+        if (!Array.isArray(catalogMovieIds)) {
+            requests.push(fetch("../06 - Admin/admin_movies_api.php", {
+                credentials: "same-origin",
+                cache: "no-store"
+            }).then(async response => {
+                const result = await response.json();
+                if (!response.ok || !Array.isArray(result.movies)) {
+                    throw new Error(result.error || "Unable to load CineMax movies.");
+                }
+                return result.movies.map(movie => String(movie.id || "")).filter(Boolean);
+            }));
+        }
+
+        const results = await Promise.all(requests);
+        const data = results[0];
+        const availableMovieIds = Array.isArray(catalogMovieIds) ? catalogMovieIds : results[1];
 
         if (request !== personRequestNumber) return;
 
-        content.innerHTML = renderPersonSheet(data);
+        content.innerHTML = renderPersonSheet(data, availableMovieIds);
         refreshIcons();
     } catch (error) {
         if (request !== personRequestNumber) return;
@@ -2225,6 +2364,29 @@ document.addEventListener("click", event => {
 
     const target = event.target;
 
+    const moreButton = target.closest("[data-expand-public-collection]");
+    if (moreButton) {
+        const extra = moreButton.closest(".reviewer-public-collection")?.querySelector(".reviewer-public-collection-extra");
+        if (!extra) return;
+        extra.hidden = !extra.hidden;
+        moreButton.setAttribute("aria-expanded", String(!extra.hidden));
+        moreButton.textContent = extra.hidden ? `+${moreButton.dataset.remaining} more` : "Show less";
+        return;
+    }
+
+    const reviewerTrigger = target.closest("#movie-modal [data-reviewer-profile]");
+    if (reviewerTrigger) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openReviewerProfileDialog(reviewerTrigger.dataset.reviewerProfile);
+        return;
+    }
+
+    if (target.closest("[data-reviewer-profile-close]")) {
+        document.getElementById("reviewer-profile-dialog")?.remove();
+        return;
+    }
+
     // "More Like This" inside the popup.
     const openButton = target.closest("#movie-modal [data-open-movie]");
 
@@ -2274,7 +2436,7 @@ document.addEventListener("keydown", event => {
 
 /* PUBLIC API */
 
-function openMovie(movieOrId) {
+function openMovie(movieOrId, suppliedDetails = null) {
     let movie = movieOrId;
 
     if (movie === null || typeof movie !== "object") {
@@ -2291,12 +2453,12 @@ function openMovie(movieOrId) {
     if (!movie) return;
 
     register([movie]);
-    openModal(movie);
+    openModal(movie, suppliedDetails);
 }
 
 window.CineMaxModal = {
     openMovie,
-    openPerson: (id, trigger) => openPerson(id, trigger),
+    openPerson: (id, trigger, catalogMovieIds = null) => openPerson(id, trigger, catalogMovieIds),
     getMovie
 };
 

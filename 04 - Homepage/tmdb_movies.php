@@ -210,10 +210,12 @@ switch ($type) {
             // Admin movies that TMDB didn't return, matched by the admin's title.
             if ($page === 1) {
                 foreach ($catalog as $id => $catalogMovie) {
-                    if (
-                        !isset($found[$id])
-                        && mb_stripos((string) ($catalogMovie["title"] ?? ""), $query) !== false
-                    ) {
+                    $catalogTitle = (string) ($catalogMovie["title"] ?? "");
+                    $titleMatchesQuery = function_exists("mb_stripos")
+                        ? mb_stripos($catalogTitle, $query, 0, "UTF-8") !== false
+                        : stripos($catalogTitle, $query) !== false;
+
+                    if (!isset($found[$id]) && $titleMatchesQuery) {
                         $adminMatches[] = cinemax_catalog_to_tmdb($catalogMovie);
                     }
                 }

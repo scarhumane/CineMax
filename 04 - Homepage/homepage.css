@@ -3723,6 +3723,18 @@ main {
     }
 }
 
+/* Preserve the poster-and-details layout on standard laptop screens. */
+@media (min-width: 901px) and (max-width: 1300px) {
+    .modal .modal-panel:not(.has-trailer) {
+        grid-template-columns: 250px minmax(0, 1fr);
+    }
+
+    .modal:not(.person-details-modal) .modal-panel:not(.has-trailer) .modal-main-details {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
+
 .recommendation-card {
     display: flex;
     flex-direction: column;
@@ -4608,8 +4620,10 @@ main {
 .reviewer-account-section h3 { margin: 0; color: var(--frost); font-family: var(--display); font-size: 30px; font-weight: 500; }
 .reviewer-account-section .account-genre-list { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 .reviewer-account-section .account-muted { margin: 0; }
-.reviewer-public-collections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 14px; }
+.reviewer-public-collections { display: flex; align-items: flex-start; gap: 14px; margin-top: 14px; }
+.reviewer-public-collections { align-items: start; }
 .reviewer-public-collection { position: relative; min-width: 0; overflow: hidden; padding: 14px; border: 1px solid var(--line); border-radius: 9px; background: rgba(7, 16, 29, .68); }
+.reviewer-public-collection { align-self: start; height: fit-content; }
 .reviewer-public-collection > :not(.reviewer-public-collection-cover) { position: relative; z-index: 2; }
 .reviewer-public-collection-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .reviewer-public-collection-heading h4 { margin: 0; color: var(--frost); font-family: var(--display); font-size: 24px; font-weight: 500; }
@@ -4622,6 +4636,10 @@ main {
 .reviewer-public-collection-movie img, .reviewer-public-collection-placeholder, .reviewer-public-collection-more { display: grid; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; place-items: center; background: rgba(92, 195, 220, .08); }
 .reviewer-public-collection-movie > span { display: block; padding: 6px; color: var(--frost); font-size: 11px; line-height: 1.35; }
 .reviewer-public-collection-more { border: 1px dashed var(--line-hover); border-radius: 6px; color: var(--frost); font-size: 12px; text-align: center; }
+.reviewer-public-collection-more { padding: 0; font: inherit; cursor: pointer; transition: border-color var(--transition), background var(--transition); }
+.reviewer-public-collection-more:hover { border-color: var(--ice); background: rgba(92, 195, 220, .12); }
+.reviewer-public-collection-extra { display: contents; }
+.reviewer-public-collection-extra[hidden] { display: none !important; }
 @media (max-width: 600px) { .reviewer-profile-card { padding: 24px 18px; } .reviewer-account-header { align-items: flex-start; flex-direction: column; gap: 16px; padding: 18px; } .reviewer-profile-avatar { flex-basis: 96px; width: 96px; height: 96px; } }
 @media (max-width: 520px) { .review-form-footer { align-items: flex-start; flex-direction: column; } .review-submit-button { width: 100%; } }
 
@@ -5899,3 +5917,108 @@ body.hero-trailer-open {
         line-clamp: 2;
     }
 }
+
+/* Person profiles opened from the Actors and Directors filters. */
+.pd-overlay {
+    position: fixed;
+    z-index: 2000;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(2, 7, 14, .84);
+    backdrop-filter: blur(8px);
+}
+
+.pd-overlay[hidden] {
+    display: none;
+}
+
+.pd-panel {
+    position: relative;
+    width: min(1040px, 100%);
+    max-height: min(880px, calc(100vh - 48px));
+    overflow-y: auto;
+    border: 1px solid rgba(92, 195, 220, .3);
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba(12, 27, 43, .99), rgba(4, 10, 19, .99));
+    box-shadow: 0 28px 90px rgba(0, 0, 0, .7);
+    overscroll-behavior: contain;
+}
+
+.pd-close {
+    position: sticky;
+    z-index: 2;
+    top: 14px;
+    float: right;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    margin: 14px 14px -54px 0;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: rgba(5, 12, 22, .86);
+    color: var(--frost);
+    font: inherit;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.pd-content {
+    padding: 38px;
+}
+
+.pd-top {
+    display: grid;
+    grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+    gap: 30px;
+    align-items: start;
+}
+
+.pd-photo {
+    overflow: hidden;
+    aspect-ratio: 2 / 3;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: rgba(92, 195, 220, .08);
+}
+
+.pd-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.pd-info { min-width: 0; }
+.pd-department { margin: 4px 0 8px; color: var(--cyan); font-size: 13px; }
+.pd-name { margin: 0 0 18px; color: var(--frost); font: 500 clamp(34px, 5vw, 58px)/1.08 var(--display); }
+.pd-info h3, .pd-movies-section h3 { margin: 22px 0 10px; color: var(--frost); font: 500 25px/1.2 var(--display); }
+.pd-facts { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 0; }
+.pd-facts div { min-width: 120px; }
+.pd-facts dt { color: var(--mist); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.pd-facts dd { margin: 4px 0 0; color: var(--frost); font-size: 13px; }
+.pd-bio { margin: 0; color: var(--mist); font-size: 14px; line-height: 1.75; white-space: pre-line; }
+.pd-bio.is-collapsed { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 5; }
+.pd-more { margin-top: 10px; border: 0; background: none; color: var(--cyan); font: inherit; cursor: pointer; }
+.pd-movies-section { margin-top: 30px; }
+.pd-movies-section h3 { margin-top: 0; }
+.pd-movies { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
+.pd-movie { display: flex; min-width: 0; flex-direction: column; gap: 8px; overflow: hidden; padding: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .035); color: var(--frost); text-align: left; cursor: pointer; }
+.pd-movie:hover, .pd-movie:focus-visible { border-color: var(--cyan); }
+.pd-movie img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; }
+.pd-movie-title, .pd-movie-year { padding-inline: 10px; }
+.pd-movie-title { font-size: 13px; font-weight: 700; }
+.pd-movie-year, .pd-status { color: var(--mist); font-size: 12px; }
+
+@media (max-width: 640px) {
+    .pd-overlay { padding: 12px; }
+    .pd-panel { max-height: calc(100vh - 24px); }
+    .pd-content { padding: 22px; }
+    .pd-top { grid-template-columns: 112px minmax(0, 1fr); gap: 16px; }
+    .pd-name { font-size: 30px; }
+    .pd-facts { gap: 8px 12px; }
+    .pd-movies { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+}
+.reviewer-public-collection-column { display: flex; flex: 1 1 0; flex-direction: column; gap: 14px; min-width: 0; }

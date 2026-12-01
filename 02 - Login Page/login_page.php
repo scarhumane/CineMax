@@ -85,7 +85,11 @@ foreach ($data["users"] as $user) {
                 $_SESSION["pending_plan"],
                 $_SESSION["pending_billing_period"],
                 $_SESSION["pending_signup_email"],
-                $_SESSION["pending_signup_username"]
+                $_SESSION["pending_signup_username"],
+                $_SESSION["display_name"],
+                $_SESSION["profile_photo"],
+                $_SESSION["profile_banner"],
+                $_SESSION["favorite_genres"]
             );
 
             // SAVE LOGIN INFORMATION
@@ -93,6 +97,21 @@ foreach ($data["users"] as $user) {
             $_SESSION["username"] = $existingUsername;
             $_SESSION["email"] = $existingEmail;
             $_SESSION["role"] = $user["role"] ?? "user";
+
+            $_SESSION["display_name"] = trim((string) ($user["display_name"] ?? "")) !== ""
+                ? trim((string) $user["display_name"])
+                : $existingUsername;
+            $_SESSION["profile_photo"] = is_string($user["profile_photo"] ?? null)
+                && preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $user["profile_photo"])
+                    ? $user["profile_photo"]
+                    : "";
+            $_SESSION["profile_banner"] = is_string($user["profile_banner"] ?? null)
+                && preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $user["profile_banner"])
+                    ? $user["profile_banner"]
+                    : "";
+            $_SESSION["favorite_genres"] = is_array($user["favorite_genres"] ?? null)
+                ? array_values(array_filter($user["favorite_genres"], "is_string"))
+                : [];
 
             $subscriptionPlan = $user["subscription_plan"] ?? null;
 

@@ -17,9 +17,18 @@ const fields = {
 
 let users = [];
 
+function canonicalPlan(plan) {
+    const key = String(plan || "").replace(/^CineMax\s*/i, "").trim().toLowerCase();
+    return ({
+        basic: "CineMax Basic",
+        plus: "CineMax Plus",
+        ultimate: "CineMax Ultimate"
+    })[key] || "";
+}
+
 const planBadge = plan => {
     if (!plan) return '<span class="badge badge-basic">No plan</span>';
-    const short = plan.replace("CineMax ", "");
+    const short = canonicalPlan(plan).replace("CineMax ", "") || plan;
     return `<span class="badge badge-${esc(short.toLowerCase())}">${esc(short)}</span>`;
 };
 
@@ -50,7 +59,7 @@ function visibleUsers() {
         if (query && !user.username.toLowerCase().includes(query) && !user.email.toLowerCase().includes(query)) {
             return false;
         }
-        if (plan === "none" ? user.plan !== "" : plan && user.plan !== plan) return false;
+        if (plan === "none" ? user.plan !== "" : plan && canonicalPlan(user.plan) !== canonicalPlan(plan)) return false;
         if (status && user.account_status !== status) return false;
         return true;
     });
@@ -89,7 +98,9 @@ function render() {
                     <tr>
                         <td>
                             <div class="person">
-                                <span class="avatar">${esc(user.username.charAt(0).toUpperCase() || "?")}</span>
+                                <span class="avatar">${user.profile_photo
+                                    ? `<img src="${esc(user.profile_photo)}" alt="${esc(user.username)} profile photo">`
+                                    : esc(user.username.charAt(0).toUpperCase() || "?")}</span>
                                 <div><strong>${esc(user.username)}</strong><span>${esc(user.email)}</span></div>
                             </div>
                         </td>
@@ -144,7 +155,7 @@ function openEdit(username) {
 
     fields.username.value = user.username;
     fields.email.value = user.email;
-    fields.plan.value = user.plan;
+    fields.plan.value = canonicalPlan(user.plan);
     fields.period.value = user.billing_period || "monthly";
     fields.substatus.value = user.subscription_status || "active";
     syncPlanFields();

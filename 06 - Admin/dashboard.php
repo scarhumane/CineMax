@@ -186,9 +186,15 @@ admin_page_start("Overview", "overview");
                     <?php
                     $planName = str_replace("CineMax ", "", $member["plan"]);
                     $planClass = $planName === "" ? "basic" : strtolower($planName);
+                    $usernameInitial = function_exists("mb_substr")
+                        ? mb_substr((string) $member["username"], 0, 1, "UTF-8")
+                        : substr((string) $member["username"], 0, 1);
+                    $usernameInitial = function_exists("mb_strtoupper")
+                        ? mb_strtoupper($usernameInitial, "UTF-8")
+                        : strtoupper($usernameInitial);
                     ?>
                     <li>
-                        <span class="ov-avatar" aria-hidden="true"><?= admin_e(mb_strtoupper(mb_substr($member["username"], 0, 1)) ?: "?") ?></span>
+                        <span class="ov-avatar" aria-hidden="true"><?php if (!empty($member["profile_photo"])): ?><img src="<?= admin_e($member["profile_photo"]) ?>" alt=""><?php else: ?><?= admin_e($usernameInitial ?: "?") ?><?php endif; ?></span>
                         <span class="ov-member-info">
                             <strong><?= admin_e($member["username"]) ?></strong>
                             <span class="muted">

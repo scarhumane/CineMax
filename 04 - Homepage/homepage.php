@@ -18,7 +18,7 @@ if (
 }
 
 if (
-    !session_is_admin() &&
+    !current_user_is_admin() &&
     (
         !isset($_SESSION["subscription_plan"]) ||
         empty($_SESSION["subscription_plan"])

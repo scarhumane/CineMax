@@ -101,7 +101,7 @@ function admin_all_reviews(): array
     $reviews = [];
 
     foreach (glob(admin_reviews_directory() . "/*.json") ?: [] as $file) {
-        if (!preg_match('/^(movie|tv)_([1-9][0-9]{0,7})\.json$/', basename($file), $match)) {
+        if (!preg_match('/^(movie|tv)_([A-Za-z0-9_-]{1,80})\.json$/', basename($file), $match)) {
             continue;
         }
 

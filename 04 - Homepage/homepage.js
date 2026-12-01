@@ -302,6 +302,8 @@ function setupAdvancedCatalogSearch() {
     const form = $("advanced-catalog-search");
     const select = form?.elements.genre;
     if (!form || !select) return;
+    const titleField = form.elements.title;
+    const searchInput = $("homepage-search");
 
     const genres = [...new Set(localCatalogMovies.flatMap(movie => movie.genres || [])
         .map(genre => String(genre).trim())
@@ -314,7 +316,7 @@ function setupAdvancedCatalogSearch() {
     const results = $("advanced-search-results");
     const count = $("advanced-search-count");
     const filterMovies = () => {
-        const title = String(form.elements.title.value || "").trim().toLowerCase();
+        const title = String(titleField?.value || "").trim().toLowerCase();
         const genre = String(form.elements.genre.value || "").toLowerCase();
         const director = String(form.elements.director?.value || "").trim().toLowerCase();
         const castMember = String(form.elements.cast_member?.value || "").trim().toLowerCase();
@@ -359,8 +361,14 @@ function setupAdvancedCatalogSearch() {
         event.preventDefault();
         filterMovies();
     });
+    window.cinemaxApplyAdvancedCatalogSearch = filterMovies;
+    if (searchInput && titleField) {
+        titleField.value = searchInput.value.trim();
+        if (titleField.value) filterMovies();
+    }
     form.addEventListener("reset", () => {
         setTimeout(() => {
+            if (searchInput) searchInput.value = "";
             if (results) results.hidden = true;
             if (count) count.hidden = true;
         }, 0);
@@ -1343,6 +1351,28 @@ function renderCommunityReviews(reviews, movieId, kind) {
     `).join("");
 }
 
+function layoutReviewerCollections(container) {
+    if (!container) return;
+    const cards = Array.from(container.querySelectorAll(".reviewer-public-collection"));
+    if (!cards.length) return;
+
+    const gap = Number.parseFloat(getComputedStyle(container).gap) || 14;
+    const minCardWidth = 320;
+    const columns = Math.max(1, Math.min(cards.length, Math.floor((container.clientWidth + gap) / (minCardWidth + gap))));
+    const stacks = Array.from({ length: columns }, () => {
+        const stack = document.createElement("div");
+        stack.className = "reviewer-public-collection-column";
+        return stack;
+    });
+
+    container.replaceChildren(...stacks);
+    cards.forEach((card, index) => stacks[index % columns].appendChild(card));
+}
+
+window.addEventListener("resize", () => {
+    document.querySelectorAll(".reviewer-public-collections").forEach(layoutReviewerCollections);
+});
+
 async function openReviewerProfile(profileId) {
     if (!profileId) return;
     let overlay = document.getElementById("reviewer-profile-dialog");
@@ -1383,7 +1413,10 @@ async function openReviewerProfile(profileId) {
             return `<article class="reviewer-public-collection">
                 ${collection.poster ? `<img class="reviewer-public-collection-cover" src="${escapeHTML(collection.poster)}" alt="${escapeHTML(collection.name || "Collection")} poster" loading="lazy">` : ""}
                 <div class="reviewer-public-collection-heading"><div><h4>${escapeHTML(collection.name || "Collection")}</h4>${collection.description ? `<p>${escapeHTML(collection.description)}</p>` : ""}</div><span>${movies.length} ${movies.length === 1 ? "movie" : "movies"}</span></div>
-                <div class="reviewer-public-collection-posters">${visibleMovies.map(movie => `<div class="reviewer-public-collection-movie">${movie.poster ? `<img src="${escapeHTML(movie.poster)}" alt="${escapeHTML(movie.title)} poster" loading="lazy">` : `<div class="reviewer-public-collection-placeholder"></div>`}<span>${escapeHTML(movie.title || "Untitled")}</span></div>`).join("")}${remaining ? `<div class="reviewer-public-collection-more">+${remaining} more</div>` : ""}</div>
+                <div class="reviewer-public-collection-posters">
+                    ${visibleMovies.map(movie => `<div class="reviewer-public-collection-movie">${movie.poster ? `<img src="${escapeHTML(movie.poster)}" alt="${escapeHTML(movie.title)} poster" loading="lazy">` : `<div class="reviewer-public-collection-placeholder"></div>`}<span>${escapeHTML(movie.title || "Untitled")}</span></div>`).join("")}
+                    ${remaining ? `<button type="button" class="reviewer-public-collection-more" data-expand-public-collection data-remaining="${remaining}" aria-expanded="false">+${remaining} more</button><div class="reviewer-public-collection-extra" hidden>${movies.slice(visibleMovies.length).map(movie => `<div class="reviewer-public-collection-movie">${movie.poster ? `<img src="${escapeHTML(movie.poster)}" alt="${escapeHTML(movie.title)} poster" loading="lazy">` : `<div class="reviewer-public-collection-placeholder"></div>`}<span>${escapeHTML(movie.title || "Untitled")}</span></div>`).join("")}</div>` : ""}
+                </div>
             </article>`;
         }).join("") : "";
         overlay.innerHTML = `<div class="reviewer-profile-backdrop" data-reviewer-profile-close></div>
@@ -1402,6 +1435,7 @@ async function openReviewerProfile(profileId) {
                 <section class="reviewer-account-section"><h3>Most Watched Genres</h3><div class="account-genre-list">${genreChips(mostWatchedGenres)}</div></section>
                 ${collectionMarkup ? `<section class="reviewer-account-section"><h3>My Collections</h3><div class="reviewer-public-collections">${collectionMarkup}</div></section>` : ""}
             </section>`;
+        layoutReviewerCollections(overlay.querySelector(".reviewer-public-collections"));
         overlay.querySelector(".reviewer-profile-close")?.focus();
     } catch (error) {
         overlay.querySelector(".reviewer-profile-card").innerHTML = `<button type="button" class="reviewer-profile-close" data-reviewer-profile-close aria-label="Close profile">&times;</button><p role="alert">${escapeHTML(error.message)}</p>`;
@@ -1410,6 +1444,15 @@ async function openReviewerProfile(profileId) {
 
 document.addEventListener("click", event => {
     if (!(event.target instanceof Element)) return;
+    const moreButton = event.target.closest("[data-expand-public-collection]");
+    if (moreButton) {
+        const extra = moreButton.closest(".reviewer-public-collection")?.querySelector(".reviewer-public-collection-extra");
+        if (!extra) return;
+        extra.hidden = !extra.hidden;
+        moreButton.setAttribute("aria-expanded", String(!extra.hidden));
+        moreButton.textContent = extra.hidden ? `+${moreButton.dataset.remaining} more` : "Show less";
+        return;
+    }
     const profileTrigger = event.target.closest("[data-reviewer-profile]");
     if (profileTrigger) {
         openReviewerProfile(profileTrigger.dataset.reviewerProfile);
@@ -2906,6 +2949,11 @@ const loadingHTML = text => `
 `;
 
 function paintContinueWatching(container, items) {
+    const section = $("continue");
+    if (section) {
+        section.hidden = items.length === 0;
+        section.style.display = items.length ? "" : "none";
+    }
     container.innerHTML = items.map(item =>
         createContinueCard(item.movie, item.progress)
     ).join("");
@@ -3200,7 +3248,7 @@ async function performSearch(query) {
 
     setSearchMode(true);
 
-    const foundMovies = localCatalogMovies.filter(movie => {
+    const catalogMatches = localCatalogMovies.filter(movie => {
         const searchText = [
             movie.title,
             movie.description,
@@ -3216,8 +3264,8 @@ async function performSearch(query) {
 
     showResults(
         "Search Results",
-        foundMovies.length
-            ? `<p class="search-results-count">${foundMovies.length} local movies found for "${escapeHTML(term)}"</p>${foundMovies.map(createMovieCard).join("")}`
+        catalogMatches.length
+            ? `<p class="search-results-count">${catalogMatches.length} local movies found for "${escapeHTML(term)}"</p>${catalogMatches.map(createMovieCard).join("")}`
             : `<div class="empty-state"><h3>No Movies Found</h3><p>No local catalog movies match "${escapeHTML(term)}".</p></div>`
     );
 
@@ -3228,11 +3276,15 @@ async function performSearch(query) {
 
         if (current !== requestNumber) return;
 
-        const foundMovies = register(
-            (movieData.results || [])
+        const remoteMatches = (movieData.results || [])
                 .map(normalizeTMDBMovie)
-                .filter(Boolean)
-        );
+                .filter(Boolean);
+        const moviesById = new Map(catalogMatches.map(movie => [String(movie.id), movie]));
+        remoteMatches.forEach(movie => {
+            const key = String(movie.id);
+            if (!moviesById.has(key)) moviesById.set(key, movie);
+        });
+        const foundMovies = register([...moviesById.values()]);
 
         if (!foundMovies.length) {
             showResults(
@@ -3268,10 +3320,17 @@ async function performSearch(query) {
 
         console.error("TMDB search error:", error);
 
-        showResults(
-            "Search Unavailable",
-            loadingHTML("Unable to search right now. Please try again.")
-        );
+        if (catalogMatches.length) {
+            showResults(
+                "Search Results",
+                `<p class="search-results-count">${catalogMatches.length} local movies found for "${escapeHTML(term)}"</p>${catalogMatches.map(createSearchResultCard).join("")}`
+            );
+        } else {
+            showResults(
+                "Search Unavailable",
+                loadingHTML("Unable to search right now. Please try again.")
+            );
+        }
     }
 
 }
@@ -3281,6 +3340,14 @@ if (searchInput) {
         clearTimeout(searchTimer);
 
         const query = searchInput.value.trim();
+        const advancedForm = $("advanced-catalog-search");
+        if (advancedForm) {
+            const titleField = advancedForm.elements.title;
+            if (titleField) titleField.value = query;
+            setSearchMode(false);
+            window.cinemaxApplyAdvancedCatalogSearch?.();
+            return;
+        }
 
         if (!query) {
             clearResults();

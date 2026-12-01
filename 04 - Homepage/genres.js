@@ -1141,7 +1141,66 @@ document.addEventListener("click", event => {
         const openId = movieButton.dataset.openMovie;
 
         const movie = getMovie(openId) || adminCatalogMovies.find(item => String(item.id) === String(openId));
-        if (movie) openModal(movie);
+        if (movie) {
+            // Keep movie details consistent with the rest of CineMax.
+            // The standalone genre modal predates the shared layout and renders
+            // its contents in the wrong structure for the current modal CSS.
+            if (window.CineMaxModal?.openMovie) {
+                const year = /^\d{4}$/.test(String(movie.year))
+                    ? `${movie.year}-01-01`
+                    : "";
+                const trailerURL = typeof movie.youtube_url === "string"
+                    ? movie.youtube_url
+                    : "";
+                let trailerKey = "";
+
+                try {
+                    const parsedTrailer = new URL(trailerURL);
+                    const host = parsedTrailer.hostname.toLowerCase();
+                    if (["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"].includes(host)) {
+                        trailerKey = parsedTrailer.searchParams.get("v")
+                            || parsedTrailer.pathname.match(/\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})$/)?.[1]
+                            || parsedTrailer.pathname.match(/^\/([A-Za-z0-9_-]{11})$/)?.[1]
+                            || "";
+                    }
+                } catch {
+                    // A missing or malformed optional trailer does not block details.
+                }
+
+                const suppliedDetails = {
+                    id: Number(movie.id) || movie.id,
+                    title: movie.title,
+                    release_date: year,
+                    overview: movie.description || "",
+                    vote_average: Number(movie.rating || 0),
+                    poster_path: null,
+                    backdrop_path: null,
+                    runtime: null,
+                    genres: (movie.genres || []).map(name => ({ name })),
+                    credits: {
+                        crew: movie.director
+                            ? [{ job: "Director", name: movie.director, profile_path: movie.director_photo || null }]
+                            : [],
+                        cast: (movie.cast || []).map(person => ({
+                            name: typeof person === "string" ? person : person.name,
+                            character: typeof person === "string" ? "" : (person.character || ""),
+                            profile_path: typeof person === "string" ? null : (person.photo || null)
+                        }))
+                    },
+                    videos: {
+                        results: trailerKey
+                            ? [{ site: "YouTube", type: "Trailer", official: true, key: trailerKey }]
+                            : []
+                    },
+                    recommendations: { results: [] },
+                    watch_providers: null
+                };
+
+                window.CineMaxModal.openMovie(movie, suppliedDetails);
+            } else {
+                openModal(movie);
+            }
+        }
 
         return;
 

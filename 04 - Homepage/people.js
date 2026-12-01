@@ -7,6 +7,7 @@ const POSTER_SIZE = "w342";
 
 let people = [];
 let activeRole = "all";
+let peopleCatalogMovieIds = [];
 
 let searchRequestNumber = 0;
 let peopleRequestNumber = 0;
@@ -318,6 +319,10 @@ async function loadPopularPeople() {
             return;
         }
 
+        peopleCatalogMovieIds = data.movies
+            .map(movie => String(movie.id || ""))
+            .filter(Boolean);
+
         const peopleByName = new Map();
         data.movies.forEach(movie => {
             const credits = [
@@ -509,6 +514,7 @@ function openPersonModal() {
         return;
     }
 
+    modal.hidden = false;
     modal.classList.add("active");
     modal.setAttribute("aria-hidden", "false");
 
@@ -524,7 +530,15 @@ function closePersonModal() {
 
     modal.classList.remove("active");
     modal.classList.remove("person-details-modal");
+    modal.hidden = true;
     modal.setAttribute("aria-hidden", "true");
+
+    const media = modal.querySelector(".modal-media");
+    const body = modal.querySelector(".modal-body");
+    const panel = modal.querySelector(".modal-panel");
+    if (media) media.innerHTML = "";
+    if (body) body.innerHTML = "";
+    panel?.querySelector(".person-known-for-section")?.remove();
 
     document.body.classList.remove("modal-open");
 
@@ -814,6 +828,31 @@ function renderPersonDetails(personData) {
 }
 
 async function openPersonDetails(personId) {
+    // Resolve cards from every tab through TMDB for full biographies and facts.
+    // The shared detail sheet still limits known-for movies to the CineMax catalog.
+    if (window.CineMaxModal?.openPerson) {
+        if (/^\d+$/.test(String(personId))) {
+            window.CineMaxModal.openPerson(String(personId), null, peopleCatalogMovieIds);
+            return;
+        }
+
+        try {
+            const matches = await fetchTMDB("people", { query: String(personId), page: 1 });
+            const results = Array.isArray(matches) ? matches : (matches.results || []);
+            const normalizedName = String(personId).trim().replace(/\s+/g, " ").toLocaleLowerCase();
+            const match = results.find(person =>
+                String(person.name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase() === normalizedName
+            );
+
+            if (match?.id) {
+                window.CineMaxModal.openPerson(String(match.id), null, peopleCatalogMovieIds);
+                return;
+            }
+        } catch (error) {
+            console.warn("Unable to resolve this catalog person through TMDB:", error);
+        }
+    }
+
     const modal = $("movie-modal");
 
     if (!modal) {

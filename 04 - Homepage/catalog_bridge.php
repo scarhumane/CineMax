@@ -146,6 +146,15 @@ function cinemax_remove_hidden(array $items, array $hidden): array
 {
     return array_values(array_filter(
         $items,
-        static fn($item) => !is_array($item) || !isset($hidden[(string) ($item["id"] ?? "")])
+        static function ($item) use ($hidden): bool {
+            if (!is_array($item)) {
+                return true;
+            }
+
+            $id = (string) ($item["id"] ?? "");
+            $tmdbId = preg_replace('/^tmdb-/i', "", $id) ?? $id;
+
+            return !isset($hidden[$id]) && !isset($hidden[$tmdbId]);
+        }
     ));
 }

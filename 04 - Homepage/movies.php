@@ -23,10 +23,10 @@ if (current_user_can_rate_movies()) {
 <form id="advanced-catalog-search" class="advanced-catalog-search">
     <div class="advanced-catalog-heading">
         <h2>Advanced Search</h2>
-        <p>Filter the catalog by title, genre, release year, and rating.</p>
+        <p>Use the search bar above for titles, then narrow the catalog by genre, release year, and rating.</p>
     </div>
     <div class="advanced-catalog-fields">
-        <label>Title<input type="search" name="title" placeholder="Search catalog titles"></label>
+        <input type="hidden" name="title">
         <label>Genre<select name="genre"><option value="">Any genre</option></select></label>
         {{ultimate_search_controls}}
         <label>Year from<input type="number" name="year_from" min="1888" max="2100" placeholder="Any"></label>

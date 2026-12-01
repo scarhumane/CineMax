@@ -590,8 +590,29 @@ a.nav-item.is-active:hover {
 }
 
 .person .avatar {
+    display: grid;
+    flex: 0 0 48px;
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 50%;
     color: var(--cyan);
     font-size: 20px;
+}
+
+.person .avatar img {
+    display: block;
+    width: 100% !important;
+    min-width: 100%;
+    max-width: none;
+    height: 100% !important;
+    min-height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .mobile-bar { background: rgba(5, 10, 20, 0.9); }
@@ -969,8 +990,12 @@ input[type="radio"]:focus-visible { outline: 2px solid var(--cyan); }
 .ov-avatar {
     display: grid;
     place-items: center;
+    flex: none;
     width: 38px;
+    min-width: 38px;
     height: 38px;
+    min-height: 38px;
+    overflow: hidden;
     border: 1px solid rgba(92, 195, 220, 0.4);
     border-radius: 50%;
     background: rgba(92, 195, 220, 0.08);
@@ -978,6 +1003,17 @@ input[type="radio"]:focus-visible { outline: 2px solid var(--cyan); }
     font-family: var(--serif);
     font-size: 18px;
     font-weight: 600;
+}
+
+.ov-avatar img {
+    display: block;
+    width: 100%;
+    min-width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .ov-member-info { display: flex; flex-direction: column; min-width: 0; }

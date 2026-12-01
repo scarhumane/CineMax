@@ -132,10 +132,15 @@ function admin_users_file(): string
 function admin_public_member(array $user): array
 {
     $plan = (string) ($user["subscription_plan"] ?? "");
+    $profilePhoto = (string) ($user["profile_photo"] ?? "");
+    if (!preg_match('#^\.\./03 - Data/profile_photos/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $profilePhoto)) {
+        $profilePhoto = "";
+    }
 
     return [
         "username"             => (string) ($user["username"] ?? ""),
         "email"                => (string) ($user["email"] ?? ""),
+        "profile_photo"        => $profilePhoto,
         "plan"                 => $plan,
         "billing_period"       => (string) ($user["billing_period"] ?? ""),
         "subscription_status"  => $plan === "" ? "" : (string) ($user["subscription_status"] ?? "active"),
