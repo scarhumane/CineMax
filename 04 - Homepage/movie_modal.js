@@ -825,6 +825,15 @@ async function deleteMovieReview(button) {
     }
 }
 
+document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+
+    const button = event.target.closest("[data-delete-review]");
+    if (button instanceof HTMLButtonElement) {
+        deleteMovieReview(button);
+    }
+});
+
 document.addEventListener("submit", event => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || !form.matches("[data-review-form]")) {

@@ -72,7 +72,7 @@ function render_profile_menu(): string
             <div class="profile-dropdown-divider"></div>
 
             <a
-                href="../05 - logout Page/logout.php"
+                href="../05 - Logout Page/logout.php"
                 class="profile-dropdown-item logout-item"
             >
                 <i data-lucide="log-out"></i>
