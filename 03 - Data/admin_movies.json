@@ -1,0 +1,337 @@
+{
+    "movies": [
+        {
+            "id": "tmdb-1003596",
+            "title": "Avengers: Doomsday",
+            "youtube_url": "",
+            "year": "2026",
+            "description": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered.",
+            "poster": "https://image.tmdb.org/t/p/w500/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/w1280/rObL4of4eFA8yWaN9pRFo9aOVNi.jpg",
+            "genres": [
+                "Science Fiction",
+                "Action",
+                "Adventure"
+            ],
+            "rating": 0,
+            "director": "Joe Russo",
+            "director_photo": "https://image.tmdb.org/t/p/w185/mgfu3w09c3NlG3KQtluw6kwC6ri.jpg",
+            "cast": [
+                {
+                    "name": "Robert Downey Jr.",
+                    "photo": "https://image.tmdb.org/t/p/w185/5qHNjhtjMD4YWH3UP0rm4tKwxCL.jpg"
+                },
+                {
+                    "name": "Chris Evans",
+                    "photo": "https://image.tmdb.org/t/p/w185/3bOGNsHlrswhyW79uvIHH1V43JI.jpg"
+                },
+                {
+                    "name": "Chris Hemsworth",
+                    "photo": "https://image.tmdb.org/t/p/w185/piQGdoIQOF3C1EI5cbYZLAW1gfj.jpg"
+                },
+                {
+                    "name": "Pedro Pascal",
+                    "photo": "https://image.tmdb.org/t/p/w185/oKcMbVn0NJTNzQt0ClKKvVXkm60.jpg"
+                },
+                {
+                    "name": "Paul Rudd",
+                    "photo": "https://image.tmdb.org/t/p/w185/6jtwNOLKy0LdsRAKwZqgYMAfd5n.jpg"
+                },
+                {
+                    "name": "Anthony Mackie",
+                    "photo": "https://image.tmdb.org/t/p/w185/vecvTm7SimizluJkyIwBxeLbvRm.jpg"
+                },
+                {
+                    "name": "Florence Pugh",
+                    "photo": "https://image.tmdb.org/t/p/w185/qqDsryavx9rwSMhDAxW6OC7oNQg.jpg"
+                },
+                {
+                    "name": "Vanessa Kirby",
+                    "photo": "https://image.tmdb.org/t/p/w185/5fbvIkZ02RdcXfZHUUk4cQ9kILK.jpg"
+                },
+                {
+                    "name": "Ebon Moss-Bachrach",
+                    "photo": "https://image.tmdb.org/t/p/w185/xD8GVNayMpiTZxLfahy2DseYcQq.jpg"
+                },
+                {
+                    "name": "Wyatt Russell",
+                    "photo": "https://image.tmdb.org/t/p/w185/zIldBzXdBWskPZB7x35G2hYEVDo.jpg"
+                },
+                {
+                    "name": "Channing Tatum",
+                    "photo": "https://image.tmdb.org/t/p/w185/a6RUGyodDsJLzb0ypXnrks2ol1G.jpg"
+                },
+                {
+                    "name": "Simu Liu",
+                    "photo": "https://image.tmdb.org/t/p/w185/cCx2OghLj9KN73oyRZe92i2p3Ih.jpg"
+                },
+                {
+                    "name": "Hayley Atwell",
+                    "photo": "https://image.tmdb.org/t/p/w185/nFgUcsA4j2NnMRLLtOLPahSXtPo.jpg"
+                },
+                {
+                    "name": "Tom Hiddleston",
+                    "photo": "https://image.tmdb.org/t/p/w185/mclHxMm8aPlCPKptP67257F5GPo.jpg"
+                },
+                {
+                    "name": "James Marsden",
+                    "photo": "https://image.tmdb.org/t/p/w185/lf7OnfKZnMgNh9b98764tqSocGK.jpg"
+                },
+                {
+                    "name": "Joseph Quinn",
+                    "photo": "https://image.tmdb.org/t/p/w185/zshhuioZaH8S5ZKdMcojzWi1ntl.jpg"
+                },
+                {
+                    "name": "Sebastian Stan",
+                    "photo": "https://image.tmdb.org/t/p/w185/v20RLWst39klatsqUgSrwHxhwee.jpg"
+                },
+                {
+                    "name": "David Harbour",
+                    "photo": "https://image.tmdb.org/t/p/w185/qMFtMWlYVtFVyBoBhX5IoA5sN5a.jpg"
+                },
+                {
+                    "name": "Letitia Wright",
+                    "photo": "https://image.tmdb.org/t/p/w185/f7PevpEeBqwzACPhoZ8K3ktrKvE.jpg"
+                },
+                {
+                    "name": "Lewis Pullman",
+                    "photo": "https://image.tmdb.org/t/p/w185/i2wJQ2eaVuTPaA84jzxNtxs54mO.jpg"
+                },
+                {
+                    "name": "Kelsey Grammer",
+                    "photo": "https://image.tmdb.org/t/p/w185/qn38jJHEqRBsj50Gqo2uM38fgJx.jpg"
+                },
+                {
+                    "name": "Kathryn Newton",
+                    "photo": "https://image.tmdb.org/t/p/w185/3mos4oK6bps0uhQzW1L7nj5O0Gd.jpg"
+                },
+                {
+                    "name": "Danny Ramirez",
+                    "photo": "https://image.tmdb.org/t/p/w185/7ZvcfWA5O5ULiupbHZtGGEPwnpI.jpg"
+                },
+                {
+                    "name": "Winston Duke",
+                    "photo": "https://image.tmdb.org/t/p/w185/MhBiZbryibwuoEtPL9Ns8pYHC1.jpg"
+                },
+                {
+                    "name": "Alan Cumming",
+                    "photo": "https://image.tmdb.org/t/p/w185/axil8ufunARfqyU4ceZNh36fkVQ.jpg"
+                },
+                {
+                    "name": "Hannah John-Kamen",
+                    "photo": "https://image.tmdb.org/t/p/w185/2fqNQQW3B7upH4rBubhxXkIIoGk.jpg"
+                },
+                {
+                    "name": "Rebecca Romijn",
+                    "photo": "https://image.tmdb.org/t/p/w185/doqFBHNbNhoLF9RX9SYPqwu1mvd.jpg"
+                },
+                {
+                    "name": "Tenoch Huerta Mejía",
+                    "photo": "https://image.tmdb.org/t/p/w185/5qoAmQpcPCjf4Pd6aTZOeINGYzk.jpg"
+                },
+                {
+                    "name": "Alex Livinalli",
+                    "photo": "https://image.tmdb.org/t/p/w185/kcPcUfbPMiuNfY3Ox48lXc50NHS.jpg"
+                },
+                {
+                    "name": "Mabel Cadena",
+                    "photo": "https://image.tmdb.org/t/p/w185/z0kAf1LBESLPj4zUaXSngKH7cwg.jpg"
+                }
+            ]
+        },
+        {
+            "id": "tmdb-299536",
+            "title": "Avengers: Infinity War",
+            "youtube_url": "",
+            "year": "2018",
+            "description": "As the Avengers and their allies have continued to protect the world from threats too large for any one hero to handle, a new danger has emerged from the cosmic shadows: Thanos. A despot of intergalactic infamy, his goal is to collect all six Infinity Stones, artifacts of unimaginable power, and use them to inflict his twisted will on all of reality. Everything the Avengers have fought for has led up to this moment - the fate of Earth and existence itself has never been more uncertain.",
+            "poster": "https://image.tmdb.org/t/p/w500/7WsyChQLEftFiDOVTGkv3hFpyyt.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/w1280/mDfJG3LC3Dqb67AZ52x3Z0jU0uB.jpg",
+            "genres": [
+                "Adventure",
+                "Action",
+                "Science Fiction"
+            ],
+            "rating": 0,
+            "director": "Joe Russo",
+            "director_photo": "https://image.tmdb.org/t/p/w185/mgfu3w09c3NlG3KQtluw6kwC6ri.jpg",
+            "cast": [
+                {
+                    "name": "Robert Downey Jr.",
+                    "photo": "https://image.tmdb.org/t/p/w185/5qHNjhtjMD4YWH3UP0rm4tKwxCL.jpg"
+                },
+                {
+                    "name": "Chris Evans",
+                    "photo": "https://image.tmdb.org/t/p/w185/3bOGNsHlrswhyW79uvIHH1V43JI.jpg"
+                },
+                {
+                    "name": "Chris Hemsworth",
+                    "photo": "https://image.tmdb.org/t/p/w185/piQGdoIQOF3C1EI5cbYZLAW1gfj.jpg"
+                },
+                {
+                    "name": "Josh Brolin",
+                    "photo": "https://image.tmdb.org/t/p/w185/7QpneI3HoZCCDVPyWx3p3t7yeo7.jpg"
+                },
+                {
+                    "name": "Mark Ruffalo",
+                    "photo": "https://image.tmdb.org/t/p/w185/5GilHMOt5PAQh6rlUKZzGmaKEI7.jpg"
+                },
+                {
+                    "name": "Scarlett Johansson",
+                    "photo": "https://image.tmdb.org/t/p/w185/xCr7ahGmwxQEjYNDXR09QfXWgEz.jpg"
+                },
+                {
+                    "name": "Don Cheadle",
+                    "photo": "https://image.tmdb.org/t/p/w185/umhTmcVF26qZKEpSfG1ZNpcbs9D.jpg"
+                },
+                {
+                    "name": "Benedict Cumberbatch",
+                    "photo": "https://image.tmdb.org/t/p/w185/wz3MRiMmoz6b5X3oSzMRC9nLxY1.jpg"
+                },
+                {
+                    "name": "Tom Holland",
+                    "photo": "https://image.tmdb.org/t/p/w185/xKBAaPIa1c7tzZD3Y0MhBLv4hPE.jpg"
+                },
+                {
+                    "name": "Chadwick Boseman",
+                    "photo": "https://image.tmdb.org/t/p/w185/nL16SKfyP1b7Hk6LsuWiqMfbdb8.jpg"
+                },
+                {
+                    "name": "Zoe Saldaña",
+                    "photo": "https://image.tmdb.org/t/p/w185/vQBwmsSOAd0JDaEcZ5p43J9xzsY.jpg"
+                },
+                {
+                    "name": "Karen Gillan",
+                    "photo": "https://image.tmdb.org/t/p/w185/rWx8u4F4aYIqmjJDeMK78ysPsu0.jpg"
+                },
+                {
+                    "name": "Tom Hiddleston",
+                    "photo": "https://image.tmdb.org/t/p/w185/mclHxMm8aPlCPKptP67257F5GPo.jpg"
+                },
+                {
+                    "name": "Paul Bettany",
+                    "photo": "https://image.tmdb.org/t/p/w185/awlH20l93cgHOIDPNP6FCnGuIJy.jpg"
+                },
+                {
+                    "name": "Elizabeth Olsen",
+                    "photo": "https://image.tmdb.org/t/p/w185/kV1PPpUtxRE7lXYvur7DW41LEDn.jpg"
+                },
+                {
+                    "name": "Anthony Mackie",
+                    "photo": "https://image.tmdb.org/t/p/w185/vecvTm7SimizluJkyIwBxeLbvRm.jpg"
+                },
+                {
+                    "name": "Sebastian Stan",
+                    "photo": "https://image.tmdb.org/t/p/w185/v20RLWst39klatsqUgSrwHxhwee.jpg"
+                },
+                {
+                    "name": "Idris Elba",
+                    "photo": "https://image.tmdb.org/t/p/w185/be1bVF7qGX91a6c5WeRPs5pKXln.jpg"
+                },
+                {
+                    "name": "Danai Gurira",
+                    "photo": "https://image.tmdb.org/t/p/w185/z7H7QeQvr24vskGlANQhG43vozQ.jpg"
+                },
+                {
+                    "name": "Peter Dinklage",
+                    "photo": "https://image.tmdb.org/t/p/w185/9CAd7wr8QZyIN0E7nm8v1B6WkGn.jpg"
+                },
+                {
+                    "name": "Benedict Wong",
+                    "photo": "https://image.tmdb.org/t/p/w185/yYfLyrC2CE6vBWSJfkpuVKL2POM.jpg"
+                },
+                {
+                    "name": "Pom Klementieff",
+                    "photo": "https://image.tmdb.org/t/p/w185/hfUKAI2kXTMMWjno0i4sLPJud5N.jpg"
+                },
+                {
+                    "name": "Dave Bautista",
+                    "photo": "https://image.tmdb.org/t/p/w185/snk6JiXOOoRjPtHU5VMoy6qbd32.jpg"
+                },
+                {
+                    "name": "Vin Diesel",
+                    "photo": "https://image.tmdb.org/t/p/w185/nZdVry7lnUkE24PnXakok9okvL4.jpg"
+                },
+                {
+                    "name": "Bradley Cooper",
+                    "photo": "https://image.tmdb.org/t/p/w185/5Dhy50qOMOHfR1NZifKIfffjV9X.jpg"
+                },
+                {
+                    "name": "Chris Pratt",
+                    "photo": "https://image.tmdb.org/t/p/w185/cRH6HPAQ98PlOwwEvhYO4CM9lwu.jpg"
+                },
+                {
+                    "name": "Gwyneth Paltrow",
+                    "photo": "https://image.tmdb.org/t/p/w185/ylN4A7fnnNXvHURENl5sQI8Jbib.jpg"
+                },
+                {
+                    "name": "Benicio del Toro",
+                    "photo": "https://image.tmdb.org/t/p/w185/aYomJWx0B2B8ra6Rmgt8lr0XCrw.jpg"
+                },
+                {
+                    "name": "Sean Gunn",
+                    "photo": "https://image.tmdb.org/t/p/w185/tiolBlPytndQVGHO9vLnBKWWenq.jpg"
+                },
+                {
+                    "name": "William Hurt",
+                    "photo": "https://image.tmdb.org/t/p/w185/j3mjmuHLBW4XQSw53C8Sh0Lh3ZQ.jpg"
+                }
+            ]
+        },
+        {
+            "id": "1560520",
+            "title": "Batman: Knightfall Part 1: Knightfall",
+            "youtube_url": "",
+            "year": "2026",
+            "description": "Arkham Asylum has been destroyed, and all its inmates have been unleashed upon Gotham City. As Batman races to round up some of his greatest enemies, he is pushed to his physical and mental limits and into a final confrontation with a new threat: the man called Bane!",
+            "poster": "https://image.tmdb.org/t/p/w500/360qdtu2hLnqMu8SVHMywn420w1.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/w1280/caBIySpwuFi2i7ynvHIlnxJLOdN.jpg",
+            "genres": [
+                "Animation",
+                "Action",
+                "Adventure",
+                "Drama"
+            ],
+            "rating": 0,
+            "director": "Jeff Wamester",
+            "director_photo": "https://image.tmdb.org/t/p/w185/uDLvW3b21oINAA5BJiWMf85cDCP.jpg",
+            "cast": []
+        },
+        {
+            "id": "1153576",
+            "title": "Street Fighter",
+            "youtube_url": "",
+            "year": "2026",
+            "description": "In 1993, estranged Street Fighters Ryu and Ken Masters are thrown back into combat when the mysterious Chun-Li recruits them for the next World Warrior Tournament: a brutal clash of fists, fate, and fury. But behind this battle royale lies a deadly conspiracy that forces them to face off against each other and the demons of their past. And if they don't, it's GAME OVER!",
+            "poster": "https://image.tmdb.org/t/p/w500/dJPT2Uf12X6aFg8i5N67NTpIZ9t.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/original/4ZQoQ5OeTHI2gsKMwRhb6UStG6y.jpg",
+            "genres": [
+                "Action",
+                "Fantasy"
+            ],
+            "rating": 0,
+            "director": "",
+            "director_photo": "",
+            "cast": []
+        },
+        {
+            "id": "980431",
+            "title": "Avatar Aang: The Last Airbender",
+            "youtube_url": "",
+            "year": "2026",
+            "description": "Avatar Aang, the world's last Airbender, learns of an ancient power that could save his culture from extinction. With the help of his friends, he embarks on a global quest to find it before it falls into the wrong hands and threatens to upend the peace they sacrificed everything to achieve.",
+            "poster": "https://image.tmdb.org/t/p/w500/3sgnSfNT27Bx5O5ukr7B26mhEQq.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/original/ezbrL1dMymKQZw7mDEWa2ZTzN7d.jpg",
+            "genres": [
+                "Animation",
+                "Adventure",
+                "Fantasy",
+                "Action"
+            ],
+            "rating": 0,
+            "director": "",
+            "director_photo": "",
+            "cast": []
+        }
+    ]
+}

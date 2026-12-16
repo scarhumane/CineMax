@@ -1,3 +1,19 @@
 03 - Data/users.json
 03 - Data/reviews.json
+03 - Data/admin_movies.json
+03 - Data/watchlists.json
+03 - Data/.htaccess
 04 - Homepage/tmdb_config.php
+06 - Admin/tmdb_api.php
+03 - Data/collections.json
+03 - Data/continue_watching.json
+03 - Data/watched_genres.json
+03 - Data/activity.jsonl
+03 - Data/user_events.jsonl
+03 - Data/errors.log
+03 - Data/hidden_movies.json
+03 - Data/settings.json
+03 - Data/collection_covers/
+03 - Data/profile_photos/
+04 - Homepage/reviews.json/
+output/

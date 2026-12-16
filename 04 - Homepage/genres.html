@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -11,7 +10,9 @@
     <link rel="stylesheet" href="homepage.css">
 
     <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="genres.js" defer></script>
+    <script src="movie_modal.js?v=2" defer></script>
+    <script src="genres.js?v=3" defer></script>
+    <script src="profile_menu.js" defer></script>
 </head>
 
 <body>
@@ -27,42 +28,14 @@
 
             <nav class="homepage-nav">
                 <a href="homepage.php">Home</a>
-                <a href="homepage.php#movies">Movies</a>
+                <a href="movies.php">Movies</a>
                 <a href="genres.php" class="active">Genres</a>
                 <a href="people.php">People</a>
-                <a href="homepage.php#watchlist">Watchlist</a>
+                <a href="watchlist.php">Watchlist</a>
             </nav>
 
             <div class="header-right">
-                <div class="profile-container">
 
-                    <div class="profile-avatar" aria-hidden="true">
-                        {{profile_initial}}
-                    </div>
-
-                    <span class="profile-name">
-                        {{profile_name}}
-                    </span>
-
-                </div>
-            </div>
-
-        </header>
-
-
-        <!-- MAIN CONTENT -->
-        <main id="genres">
-
-            <section class="content-section">
-
-                <!-- PAGE INTRO -->
-                <div class="section-header">
-                    <h1>Explore Genres</h1>
-                    <p>Discover movies across different genres.</p>
-                </div>
-
-
-                <!-- GENRE SEARCH -->
                 <div class="search-container">
                     <i data-lucide="search"></i>
 
@@ -75,8 +48,32 @@
                     >
                 </div>
 
+                {{profile_menu}}
+
+            </div>
+
+        </header>
+
+
+        <!-- MAIN CONTENT -->
+        <main id="genres">
+
+            <section class="content-section">
+
+                <!-- PAGE INTRO -->
+                <div class="section-header genres-intro">
+                    <span class="genres-eyebrow">Browse by category</span>
+                    <h1>Explore <em>Genres</em></h1>
+                    <p>Discover movies across different genres.</p>
+                </div>
+
 
                 <!-- GENRE LIST -->
+                <div class="genres-toolbar" id="genres-toolbar">
+                    <span class="genres-count" id="genres-count" aria-live="polite"></span>
+                    <span class="genres-hint">Pick a genre to see popular movies</span>
+                </div>
+
                 <div
                     class="genres-grid"
                     id="genres-list"
@@ -103,7 +100,7 @@
 
                         <div class="section-header">
                             <h2 id="genre-results-title">
-                                Movies
+                                Genre <em>Movies</em>
                             </h2>
                         </div>
 
@@ -122,31 +119,33 @@
 
 
         <!-- MOVIE DETAILS MODAL -->
-       <div
-    class="modal"
-    id="movie-modal"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="modal-title"
-    aria-hidden="true"
-    hidden
->
-    <div class="modal-overlay" data-close-modal></div>
-
-    <div class="modal-panel">
-        <button
-            type="button"
-            class="modal-close"
-            data-close-modal
-            aria-label="Close movie details"
+        <div
+            class="modal"
+            id="movie-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modal-title"
+            aria-hidden="true"
+            hidden
         >
-            <i data-lucide="x"></i>
-        </button>
+            <div class="modal-overlay" data-close-modal></div>
 
-        <div class="modal-media"></div>
-        <div class="modal-body"></div>
-    </div>
-</div>
+            <div class="modal-panel">
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    data-close-modal
+                    aria-label="Close movie details"
+                >
+                    <i data-lucide="x"></i>
+                </button>
+
+                <div class="modal-media"></div>
+                <div class="modal-body"></div>
+
+            </div>
+        </div>
 
 
         <!-- FOOTER -->

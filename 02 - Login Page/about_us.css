@@ -1,0 +1,498 @@
+
+/* ---------- Page tokens ---------- */
+.about-page {
+  --accent: #55d6e8;
+  --accent-rgb: 85, 214, 232;
+  --ink-rgb: 7, 11, 18;          /* deep charcoal navy */
+  --text: #f3f7fa;
+  --muted: #aebbc8;
+  --hairline: rgba(214, 233, 245, 0.14);
+  --serif: var(--display, "Cormorant Garamond", Georgia, serif);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  overflow-x: clip;              /* keeps soft glows from causing sideways scroll */
+}
+
+/* Inside the content, the shared warm accent becomes cyan.
+   The header sits outside .about-main, so it is unchanged. */
+.about-page .about-main {
+  --ember: var(--accent);
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-block: 0 24px;
+}
+
+/* ---------- Atmosphere: grade over the existing poster wall ---------- */
+.about-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    /* cool light from above, like a projector beam */
+    radial-gradient(ellipse 55% 45% at 50% 0%, rgba(var(--accent-rgb), 0.11), transparent 70%),
+    /* vignette */
+    radial-gradient(ellipse 90% 85% at 50% 45%, transparent 35%, rgba(3, 5, 10, 0.78) 100%),
+    /* overall darkening */
+    linear-gradient(180deg, rgba(var(--ink-rgb), 0.52), rgba(var(--ink-rgb), 0.4) 45%, rgba(var(--ink-rgb), 0.72));
+  -webkit-backdrop-filter: blur(2.5px) saturate(0.75);
+  backdrop-filter: blur(2.5px) saturate(0.75);
+}
+
+/* Soft dark glow behind text blocks (no visible box) */
+.about-page .about-intro,
+.about-faq { position: relative; isolation: isolate; }
+
+.about-page .about-intro::before,
+.about-faq::before {
+  content: "";
+  position: absolute;
+  inset: -36px -48px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side,
+    rgba(3, 7, 14, 0.84), rgba(3, 7, 14, 0.55) 60%, transparent);
+}
+
+.about-intro,
+.about-faq-intro,
+.faq-row { text-shadow: 0 1px 14px rgba(3, 7, 14, 0.9); }
+
+/* ---------- Hero ---------- */
+/* Top spacing still comes from the shared .features-intro */
+.about-page .about-intro {
+  max-width: 860px;
+  margin-inline: auto;
+  margin-bottom: clamp(44px, 6vw, 72px);
+  text-align: center;
+}
+
+.about-page .about-intro .section-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 0 0 18px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.about-intro .section-label::before,
+.about-intro .section-label::after {
+  content: "";
+  width: clamp(18px, 5vw, 64px);
+  height: 1px;
+  flex: none;
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+
+.about-intro .section-label::after { transform: scaleX(-1); }
+
+.about-page .about-intro h1 {
+  margin: 0 0 22px;
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: clamp(50px, 8.4vw, 104px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-shadow: none;
+}
+
+.about-intro h1 span { text-shadow: 0 4px 30px rgba(0, 0, 0, 0.7); }
+
+/* The padding stops the italic's overhang from being clipped by the gradient */
+.about-page .about-intro h1 em {
+  display: inline-block;
+  padding: 0 0.1em 0.12em 0.04em;
+  margin-bottom: -0.12em;
+  font-style: italic;
+  color: var(--accent);
+  background: linear-gradient(105deg, #e9fbff 5%, var(--accent) 55%, #38aecb);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 22px rgba(var(--accent-rgb), 0.28));
+}
+
+.about-page .about-intro p {
+  max-width: 34em;
+  margin: 0 auto;
+  color: #c5d0da;
+  font-size: clamp(16px, 1.5vw, 18px);
+  line-height: 1.8;
+  text-wrap: balance;
+}
+
+/* ---------- Founders: portrait + cards as one composition ---------- */
+.about-story {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(20px, 2.6vw, 32px);
+  align-items: stretch;
+  padding: clamp(14px, 1.8vw, 22px);
+  border: 1px solid var(--hairline);
+  border-radius: 26px;
+  background: linear-gradient(145deg, rgba(18, 27, 40, 0.72), rgba(var(--ink-rgb), 0.82));
+  box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55);
+}
+
+/* Light leak along the top edge, strongest above the portrait */
+.about-story::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 6%;
+  width: 55%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), 0.9), transparent);
+}
+
+/* Soft spill of light behind the portrait */
+.about-story::after {
+  content: "";
+  position: absolute;
+  inset: -60px 45% -40px -80px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), 0.16), transparent);
+}
+
+/* ---------- Portrait ---------- */
+.about-photo {
+  position: relative;
+  margin: 0;
+  min-height: 540px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 16px;
+  background: #0b121d;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.5);
+}
+
+.about-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  filter: saturate(0.86) contrast(1.05) brightness(0.93);
+  transition: transform 0.9s var(--ease), filter 0.6s ease;
+}
+
+/* Colour grade: cool key light, warm falloff into navy for the caption */
+.about-photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 48%, rgba(var(--ink-rgb), 0.72) 72%, rgba(var(--ink-rgb), 0.97) 100%),
+    radial-gradient(circle at 100% 0%, rgba(var(--accent-rgb), 0.24), transparent 48%),
+    radial-gradient(ellipse at 50% 32%, transparent 45%, rgba(var(--ink-rgb), 0.5) 100%);
+}
+
+/* Inset hairline frame, like a film still */
+.about-photo::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid rgba(235, 248, 255, 0.26);
+  border-radius: 8px;
+  transition: border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.about-photo figcaption {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 3;
+  padding: 0 clamp(26px, 3vw, 36px) clamp(28px, 3vw, 36px);
+}
+
+.about-photo figcaption::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 2px;
+  margin-bottom: 16px;
+  background: var(--accent);
+  box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.8);
+  transition: width 0.5s var(--ease);
+}
+
+.about-photo strong {
+  display: block;
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: clamp(30px, 3.2vw, 40px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.about-photo figcaption span {
+  display: block;
+  margin-top: 12px;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+/* ---------- Vision / Mission / Story ---------- */
+.about-cards { display: grid; grid-auto-rows: 1fr; gap: 14px; }
+
+.about-page .about-cards .feature-card {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: clamp(18px, 2.2vw, 28px);
+  margin: 0;
+  padding: clamp(24px, 2.8vw, 34px);
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.018) 55%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* Cyan edge light, revealed on hover */
+.about-cards .feature-card::before {
+  content: "";
+  position: absolute;
+  inset: 22% auto 22% 0;
+  width: 2px;
+  height: auto;
+  background: linear-gradient(transparent, var(--accent), transparent);
+  opacity: 0.35;
+  transition: inset 0.45s var(--ease), opacity 0.35s ease;
+}
+
+.about-cards .feature-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 0% 50%, rgba(var(--accent-rgb), 0.13), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.about-page .about-cards .feature-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  margin: 0;
+  color: var(--accent);
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  border-radius: 16px;
+  background: linear-gradient(150deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-rgb), 0.03));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 8px 22px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.about-cards .feature-icon svg { width: 24px; height: 24px; stroke-width: 1.5; }
+
+.about-page .about-cards .feature-card h3 {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: clamp(25px, 2.4vw, 30px);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.about-page .about-cards .feature-card p {
+  max-width: 36em;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15.5px;
+  line-height: 1.75;
+}
+
+/* ---------- Hover (mouse and trackpad only) ---------- */
+@media (hover: hover) {
+  .about-page .about-cards .feature-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(var(--accent-rgb), 0.42);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), 0 0 28px rgba(var(--accent-rgb), 0.12);
+  }
+  .about-cards .feature-card:hover::before { inset-block: 10%; opacity: 1; }
+  .about-cards .feature-card:hover::after { opacity: 1; }
+  .about-page .about-cards .feature-card:hover .feature-icon {
+    border-color: rgba(var(--accent-rgb), 0.65);
+    box-shadow: 0 0 24px rgba(var(--accent-rgb), 0.3);
+  }
+  .about-photo:hover img { transform: scale(1.025); filter: saturate(1) contrast(1.03) brightness(0.98); }
+  .about-photo:hover::after {
+    border-color: rgba(var(--accent-rgb), 0.55);
+    box-shadow: inset 0 0 30px rgba(var(--accent-rgb), 0.12);
+  }
+  .about-photo:hover figcaption::before { width: 72px; }
+}
+
+/* ---------- FAQ ---------- */
+.about-faq {
+  display: grid;
+  grid-template-columns: minmax(220px, 340px) 1fr;
+  gap: clamp(32px, 6vw, 80px);
+  margin-top: clamp(88px, 11vw, 140px);
+  align-items: start;
+}
+
+.about-faq-intro { position: sticky; top: 24px; }
+
+.about-faq-intro h2 {
+  margin: 0 0 14px;
+  font-family: var(--display);
+  font-size: clamp(34px, 4vw, 48px);
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--frost);
+}
+
+.about-faq-intro p { margin: 0; color: #c3d6e4; font-size: 16px; }
+
+.faq-list { border-top: 1px solid rgba(214, 233, 245, 0.22); }
+
+.faq-row { border-bottom: 1px solid rgba(214, 233, 245, 0.22); }
+
+.faq-row summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 4px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--frost);
+  transition: color 0.2s;
+}
+
+.faq-row summary::-webkit-details-marker { display: none; }
+
+.faq-row summary::after {
+  content: "+";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(214, 233, 245, 0.3);
+  border-radius: 50%;
+  background: rgba(3, 7, 14, 0.55);
+  font-size: 20px;
+  line-height: 1;
+  color: var(--frost);
+  text-shadow: none;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+
+.faq-row summary:hover,
+.faq-row[open] summary { color: var(--ember); }
+
+.faq-row summary:hover::after { border-color: var(--accent); box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.35); }
+
+.faq-row summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+.faq-row[open] summary::after {
+  content: "−";
+  background: var(--ember);
+  border-color: var(--ember);
+  color: #07121c;
+}
+
+.faq-row p {
+  margin: 0;
+  padding: 0 56px 24px 4px;
+  max-width: 38em;
+  color: #d3e2ed;
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+/* ---------- Tablet: portrait centred, cards full width below ---------- */
+@media (max-width: 900px) {
+  .about-story, .about-faq { grid-template-columns: minmax(0, 1fr); }
+  .about-story { width: 100%; max-width: 640px; margin-inline: auto; }
+  .about-story::after { inset: -60px -40px 50% -40px; }
+  .about-photo { min-height: 0; aspect-ratio: 1 / 1; }
+  .about-cards { grid-auto-rows: auto; }
+  .about-faq-intro { position: static; }
+  .about-faq::before { inset: -24px -16px; }
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 560px) {
+  .about-page .about-intro::before { inset: -24px -12px; }
+  .about-intro .section-label { gap: 10px; font-size: 11px; letter-spacing: 0.2em; }
+  .about-intro h1 span, .about-page .about-intro h1 em { display: block; }
+  .about-page .about-intro h1 em { width: fit-content; margin-inline: auto; }
+  .about-story { padding: 10px; border-radius: 20px; gap: 12px; }
+  .about-photo { aspect-ratio: 4 / 5; }
+  .about-photo::after { inset: 9px; }
+  .about-page .about-cards .feature-card { flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px 22px; }
+  .about-page .about-cards .feature-icon { width: 50px; height: 50px; border-radius: 14px; }
+  .about-page .about-cards .feature-card p { font-size: 16px; }
+  .faq-row p { padding-right: 4px; }
+}
+
+/* ---------- Entrance animation ----------
+   Applied only when about_us.js runs, so content is never
+   hidden if JavaScript is unavailable. "translate" is used so
+   it doesn't clash with the hover "transform". */
+.about-page .reveal {
+  transition: transform 0.4s var(--ease), border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+.about-page.js-reveal .reveal:not(.is-visible) { opacity: 0; translate: 0 26px; }
+
+.about-page.js-reveal .reveal.is-visible {
+  animation: about-rise 0.85s var(--ease) var(--reveal-delay, 0ms) backwards;
+}
+
+@keyframes about-rise {
+  from { opacity: 0; translate: 0 26px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-page *, .about-page *::before, .about-page *::after { transition: none !important; }
+  .about-page.js-reveal .reveal { opacity: 1; translate: none; animation: none; }
+  .about-page .about-cards .feature-card:hover, .about-photo:hover img { transform: none; }
+}
+
+/* Closing: plain centred block, like the end of the Features page */
+.about-page .features-bottom {
+  margin-top: clamp(56px, 7vw, 88px);
+  padding: 56px 24px 48px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  backdrop-filter: none;
+}
+
+.about-page .features-bottom h2,
+.about-page .features-bottom p { text-shadow: 0 2px 18px rgba(3, 7, 14, 0.95), 0 0 6px rgba(3, 7, 14, 0.8); }
