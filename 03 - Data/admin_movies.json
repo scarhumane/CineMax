@@ -332,6 +332,118 @@
             "director": "",
             "director_photo": "",
             "cast": []
+        },
+        {
+            "id": "tmdb-1087192",
+            "title": "How to Train Your Dragon",
+            "youtube_url": "",
+            "year": "2025",
+            "description": "On the rugged isle of Berk, where Vikings and dragons have been bitter enemies for generations, Hiccup stands apart, defying centuries of tradition when he befriends Toothless, a feared Night Fury dragon. Their unlikely bond reveals the true nature of dragons, challenging the very foundations of Viking society.",
+            "poster": "https://image.tmdb.org/t/p/w500/53dsJ3oEnBhTBVMigWJ9tkA5bzJ.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/w1280/8J6UlIFcU7eZfq9iCLbgc8Auklg.jpg",
+            "genres": [
+                "Fantasy",
+                "Family",
+                "Action",
+                "Adventure"
+            ],
+            "rating": 0,
+            "director": "Dean DeBlois",
+            "director_photo": "https://image.tmdb.org/t/p/w185/nnaiwvrJdfjpsdqjuyYlq9S0uMA.jpg",
+            "cast": [
+                {
+                    "name": "Mason Thames",
+                    "photo": "https://image.tmdb.org/t/p/w185/SfoR8rDtlacuxAHa3mRUfHChEf.jpg"
+                },
+                {
+                    "name": "Nico Parker",
+                    "photo": "https://image.tmdb.org/t/p/w185/gt0NJClVSCPCEfcPgcLj3f85uLa.jpg"
+                },
+                {
+                    "name": "Gerard Butler",
+                    "photo": "https://image.tmdb.org/t/p/w185/i54XoxYieuff2w6MwyfwVUBvmR0.jpg"
+                },
+                {
+                    "name": "Nick Frost",
+                    "photo": "https://image.tmdb.org/t/p/w185/2CHS4t6miNGLgMQAjhFqb4fFuKS.jpg"
+                },
+                {
+                    "name": "Gabriel Howell",
+                    "photo": "https://image.tmdb.org/t/p/w185/u3PTI9FlrpGFZVMoHXZZBiYWMCl.jpg"
+                },
+                {
+                    "name": "Julian Dennison",
+                    "photo": "https://image.tmdb.org/t/p/w185/zSFwaT2osi7D2G0vFetub4yCDwi.jpg"
+                },
+                {
+                    "name": "Bronwyn James",
+                    "photo": "https://image.tmdb.org/t/p/w185/mSaZaVNsAVU70VH5go2D2oS8OIL.jpg"
+                },
+                {
+                    "name": "Harry Trevaldwyn",
+                    "photo": "https://image.tmdb.org/t/p/w185/uYHekOiCHZoob1tW11vTceplA2e.jpg"
+                },
+                {
+                    "name": "Murray McArthur",
+                    "photo": "https://image.tmdb.org/t/p/w185/aW9Ib3PzKuWuSd0YrTIbFLGX877.jpg"
+                },
+                {
+                    "name": "Peter Serafinowicz",
+                    "photo": "https://image.tmdb.org/t/p/w185/atXOX0UQzIZkcnpNj1cluBdHwAE.jpg"
+                },
+                {
+                    "name": "Naomi Wirthner",
+                    "photo": "https://image.tmdb.org/t/p/w185/4WqlG6ajdFJUe8vZCKlgWAHUTJ3.jpg"
+                },
+                {
+                    "name": "Ruth Codd",
+                    "photo": "https://image.tmdb.org/t/p/w185/zNMtd2SJ9WLVqVRMRjlSLGJ6W7e.jpg"
+                },
+                {
+                    "name": "Andrea Ware",
+                    "photo": "https://image.tmdb.org/t/p/w185/phtGH4BkVv3hGNJYVlPXlyjYY4Y.jpg"
+                },
+                {
+                    "name": "Anna Leong Brophy",
+                    "photo": "https://image.tmdb.org/t/p/w185/r4CyeFDfsE6R1M2KTnvZ8RsEWxy.jpg"
+                },
+                {
+                    "name": "Marcus Onilude",
+                    "photo": "https://image.tmdb.org/t/p/w185/aiK0T1ln24omJcgQd8XkTein4Xp.jpg"
+                },
+                {
+                    "name": "Pete Selwood",
+                    "photo": ""
+                },
+                {
+                    "name": "Daniel-John Williams",
+                    "photo": ""
+                },
+                {
+                    "name": "Kate Kennedy",
+                    "photo": "https://image.tmdb.org/t/p/w185/xrPSWHnBVeLxK8i1dLVcOzphx0T.jpg"
+                },
+                {
+                    "name": "Selina Jones",
+                    "photo": ""
+                },
+                {
+                    "name": "Nick Cornwall",
+                    "photo": "https://image.tmdb.org/t/p/w185/bzCo91Y6CC4g4dKMoMwnDHUhemN.jpg"
+                },
+                {
+                    "name": "Nigel Shinnors",
+                    "photo": "https://image.tmdb.org/t/p/w185/rhYGOklXWmrgPWbkeTUBwErEnj7.jpg"
+                },
+                {
+                    "name": "Dean DeBlois",
+                    "photo": "https://image.tmdb.org/t/p/w185/nnaiwvrJdfjpsdqjuyYlq9S0uMA.jpg"
+                },
+                {
+                    "name": "Randy Thom",
+                    "photo": "https://image.tmdb.org/t/p/w185/oWv5U4r7NcIlQjs0IxMWE3dsx2l.jpg"
+                }
+            ]
         }
     ]
 }

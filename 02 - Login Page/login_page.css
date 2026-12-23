@@ -4322,3 +4322,157 @@ body.checkout-page .pay-button:hover:not(:disabled) { box-shadow: 0 14px 34px rg
 @media (max-width: 899px) {
     :is(.cinema-login-card, .cinema-signup-card) > form + .cinema-login-signup { margin-top: 20px; }
 }
+
+/* =========================================================
+   ONE accent colour: cyan on the landing page, header and forms
+   (same as Features, About Us, Log In, Sign Up and Checkout).
+   Subscribe stays gold as the single "premium" call to action.
+   To go back to gold instead, change the three values below.
+   ========================================================= */
+:root {
+    --brand: #55d6e8;
+    --brand-rgb: 85, 214, 232;
+    --brand-gradient: linear-gradient(120deg, #a4eef8, #55d6e8 50%, #35aeca);
+}
+
+/* Header navigation (shared by every login-side page) */
+.homepage-nav-pill a:hover,
+.homepage-nav-pill a[aria-current="page"] {
+    color: var(--brand);
+    background: rgba(var(--brand-rgb), 0.1);
+}
+
+.homepage-nav-pill a.nav-subscribe,
+.homepage-nav-pill a.nav-subscribe:hover,
+.homepage-nav-pill a.nav-subscribe[aria-current="page"] {
+    color: #07121c;
+    background: #f0c27a;
+}
+
+.about-link:hover,
+.toprated-head a:hover { color: var(--brand); }
+
+.login-header .sign-in-button:hover,
+.login-header .home-page-link:hover {
+    border-color: rgba(var(--brand-rgb), 0.5);
+    background: rgba(var(--brand-rgb), 0.1);
+    color: var(--brand);
+}
+
+/* Landing page */
+.landing-banner h1 em {
+    display: inline-block;
+    padding: 0 0.1em 0.12em 0.04em;
+    margin-bottom: -0.12em;
+    color: var(--brand);
+    background: linear-gradient(105deg, #e9fbff 5%, var(--brand) 55%, #38aecb);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 22px rgba(var(--brand-rgb), 0.28));
+}
+
+.explore-button {
+    color: #041218;
+    background: var(--brand-gradient);
+    box-shadow: 0 10px 28px rgba(var(--brand-rgb), 0.2);
+}
+
+.explore-button:hover {
+    filter: none;
+    box-shadow: 0 14px 34px rgba(var(--brand-rgb), 0.36);
+}
+
+.homepage-actions .sign-in-button:hover {
+    border-color: rgba(var(--brand-rgb), 0.5);
+}
+
+.rank li:first-child .n { color: var(--brand); }
+
+
+/* =========================================================
+   ONE footer for every login-side page
+   (landing, features, about, pricing, billing, checkout,
+   log in, sign up, password recovery)
+   ========================================================= */
+body :is(.login-footer, .features-footer, .subscription-footer, .checkout-footer, .cinema-login-footer),
+body.features-page .login-footer,
+body.cinema-login-page .cinema-login-footer,
+body.cinema-login-page:has(#login-form) .cinema-login-footer,
+.subscription-page .subscription-footer,
+.billing-page .subscription-footer,
+body.checkout-page .checkout-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: static;
+    top: auto;
+    transform: none;
+    margin-top: auto;
+    padding: 20px 0 24px;
+    border-top: 1px solid var(--line);
+    color: var(--mist);
+    font-family: var(--body);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+body :is(.login-footer, .features-footer, .subscription-footer, .checkout-footer, .cinema-login-footer) p {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+}
+
+
+
+/* Navbar on Log In / Sign Up / Features / About Us / recovery pages
+   (the .cinema-login-nav version): cyan hover and current page,
+   Subscribe stays gold. */
+body .cinema-login-nav a:hover,
+body .cinema-login-nav a:focus-visible,
+body .cinema-login-nav a:is([aria-current="page"], .active, .is-active, .current) {
+    color: var(--brand);
+    background: rgba(var(--brand-rgb), 0.1);
+}
+
+body .cinema-login-nav a.cinema-login-subscribe,
+body .cinema-login-nav a.cinema-login-subscribe:hover,
+body .cinema-login-nav a.cinema-login-subscribe:focus-visible,
+body .cinema-login-nav a.cinema-login-subscribe:is([aria-current="page"], .active, .is-active, .current) {
+    color: #07121c;
+    background: #f0c27a;
+}
+
+body :has(+ :is(.login-footer, .features-footer, .subscription-footer, .checkout-footer, .cinema-login-footer)) {
+    margin-bottom: clamp(24px, 4vw, 44px) !important;
+}
+
+
+/*LOGIN FOOTER*/
+:root { --page-gutter: clamp(16px, 4vw, 56px); }
+
+body :is(.login-footer, .features-footer, .subscription-footer, .checkout-footer, .cinema-login-footer),
+body.features-page .login-footer,
+body.cinema-login-page .cinema-login-footer,
+body.cinema-login-page:has(#login-form) .cinema-login-footer,
+.subscription-page .subscription-footer,
+.billing-page .subscription-footer,
+body.checkout-page .checkout-footer {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    width: min(1700px, calc(100vw - 2 * var(--page-gutter)));
+    max-width: none;
+    margin-inline: 0;
+    margin-bottom: 0;
+    padding: 20px 0 24px;
+}
+
+@media (max-width: 760px) {
+    body.cinema-login-page .cinema-login-footer { width: min(1700px, calc(100vw - 2 * var(--page-gutter))); }
+}

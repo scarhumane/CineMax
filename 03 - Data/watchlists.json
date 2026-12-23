@@ -39,5 +39,248 @@
             "backdropSmall": "https://image.tmdb.org/t/p/w780/2giW19Qb8Lmyd5XCyVU2avABvhZ.jpg",
             "description": "In 1950s New York, a department-store clerk who dreams of a better life falls for an older, married woman."
         }
+    ],
+    "basic": [
+        {
+            "id": "1003596",
+            "title": "Avengers: Doomsday",
+            "youtube_url": "",
+            "year": "2026",
+            "rating": 0,
+            "genres": [
+                "Science Fiction",
+                "Action",
+                "Adventure"
+            ],
+            "director": "Joe Russo",
+            "director_photo": "",
+            "cast": [
+                {
+                    "name": "Robert Downey Jr.",
+                    "photo": ""
+                },
+                {
+                    "name": "Chris Evans",
+                    "photo": ""
+                },
+                {
+                    "name": "Chris Hemsworth",
+                    "photo": ""
+                },
+                {
+                    "name": "Pedro Pascal",
+                    "photo": ""
+                },
+                {
+                    "name": "Paul Rudd",
+                    "photo": ""
+                }
+            ],
+            "poster": "https://image.tmdb.org/t/p/w500/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/original/rObL4of4eFA8yWaN9pRFo9aOVNi.jpg",
+            "backdropSmall": "https://image.tmdb.org/t/p/w780/s4v0UX1anfXm0UvloLsTTJ4v222.jpg",
+            "description": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered."
+        },
+        {
+            "id": "969681",
+            "title": "Spider-Man: Brand New Day",
+            "youtube_url": "",
+            "year": "2026",
+            "rating": 8.448,
+            "genres": [
+                "Science Fiction",
+                "Action",
+                "Adventure"
+            ],
+            "director": "Destin Daniel Cretton",
+            "director_photo": "",
+            "cast": [
+                {
+                    "name": "Tom Holland",
+                    "photo": ""
+                },
+                {
+                    "name": "Sadie Sink",
+                    "photo": ""
+                },
+                {
+                    "name": "Tramell Tillman",
+                    "photo": ""
+                },
+                {
+                    "name": "Zendaya",
+                    "photo": ""
+                },
+                {
+                    "name": "Jacob Batalon",
+                    "photo": ""
+                }
+            ],
+            "poster": "https://image.tmdb.org/t/p/w500/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/original/r08LxMJCbf1SiJIWeyH9aJmdqwC.jpg",
+            "backdropSmall": "https://image.tmdb.org/t/p/w780/r08LxMJCbf1SiJIWeyH9aJmdqwC.jpg",
+            "description": "Fighting crime full-time as Spider-Man in a world that doesn't remember him—and the pressure of seeing his old friends move on without him—sparks a change in Peter Parker he may not have the power to control. But that transformation might also be the only thing that can stop a shocking new threat to the city and those he loves - a powerful villain no one can even see."
+        },
+        {
+            "id": "1300968",
+            "title": "The Hunger Games: Sunrise on the Reaping",
+            "youtube_url": "",
+            "year": "2026",
+            "rating": 7.66,
+            "genres": [
+                "Science Fiction",
+                "Action",
+                "Adventure"
+            ],
+            "director": "Francis Lawrence",
+            "director_photo": "",
+            "cast": [
+                {
+                    "name": "Joseph Zada",
+                    "photo": ""
+                },
+                {
+                    "name": "Jesse Plemons",
+                    "photo": ""
+                },
+                {
+                    "name": "Mckenna Grace",
+                    "photo": ""
+                },
+                {
+                    "name": "Ralph Fiennes",
+                    "photo": ""
+                },
+                {
+                    "name": "Glenn Close",
+                    "photo": ""
+                }
+            ],
+            "poster": "https://image.tmdb.org/t/p/w500/5ffVOGY3x3Sn3jovzvycJeizpks.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/original/oRsu3HqtGOQlPZIIT0XLYGf0Z60.jpg",
+            "backdropSmall": "https://image.tmdb.org/t/p/w780/oRsu3HqtGOQlPZIIT0XLYGf0Z60.jpg",
+            "description": "Return to the world of Panem 24 years before Katniss Everdeen volunteers in her sister's place, commencing on the morning of the reaping of the 50th Hunger Games, also known as the Second Quarter Quell."
+        },
+        {
+            "id": "414906",
+            "title": "The Batman",
+            "youtube_url": "",
+            "year": "2022",
+            "rating": 7.7,
+            "genres": [
+                "Crime",
+                "Mystery",
+                "Thriller"
+            ],
+            "director": "Matt Reeves",
+            "director_photo": "",
+            "cast": [
+                {
+                    "name": "Robert Pattinson",
+                    "photo": ""
+                },
+                {
+                    "name": "Zoë Kravitz",
+                    "photo": ""
+                },
+                {
+                    "name": "Jeffrey Wright",
+                    "photo": ""
+                },
+                {
+                    "name": "Colin Farrell",
+                    "photo": ""
+                },
+                {
+                    "name": "Paul Dano",
+                    "photo": ""
+                }
+            ],
+            "poster": "https://image.tmdb.org/t/p/w500/74xTEgt7R36Fpooo50r9T25onhq.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/original/rvtdN5XkWAfGX6xDuPL6yYS2seK.jpg",
+            "backdropSmall": "https://image.tmdb.org/t/p/w780/rvtdN5XkWAfGX6xDuPL6yYS2seK.jpg",
+            "description": "In his second year of fighting crime, Batman uncovers corruption in Gotham City that connects to his own family while facing a serial killer known as the Riddler."
+        },
+        {
+            "id": "14836",
+            "title": "Coraline",
+            "youtube_url": "",
+            "year": "2009",
+            "rating": 7.952,
+            "genres": [
+                "Animation",
+                "Family",
+                "Fantasy",
+                "Horror"
+            ],
+            "director": "Henry Selick",
+            "director_photo": "",
+            "cast": [
+                {
+                    "name": "Dakota Fanning",
+                    "photo": ""
+                },
+                {
+                    "name": "Teri Hatcher",
+                    "photo": ""
+                },
+                {
+                    "name": "Jennifer Saunders",
+                    "photo": ""
+                },
+                {
+                    "name": "Dawn French",
+                    "photo": ""
+                },
+                {
+                    "name": "Keith David",
+                    "photo": ""
+                }
+            ],
+            "poster": "https://image.tmdb.org/t/p/w500/4jeFXQYytChdZYE9JYO7Un87IlW.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/original/hofnlIyF6bePkgQOpcuRWLvzf15.jpg",
+            "backdropSmall": "https://image.tmdb.org/t/p/w780/hofnlIyF6bePkgQOpcuRWLvzf15.jpg",
+            "description": "Wandering her rambling old house in her boring new town, 11-year-old Coraline discovers a hidden door to a strangely idealized version of her life. In order to stay in the fantasy, she must make a frighteningly real sacrifice."
+        },
+        {
+            "id": "1423191",
+            "title": "Resident Evil",
+            "youtube_url": "",
+            "year": "2026",
+            "rating": 7.528,
+            "genres": [
+                "Horror",
+                "Science Fiction",
+                "Adventure"
+            ],
+            "director": "Zach Cregger",
+            "director_photo": "",
+            "cast": [
+                {
+                    "name": "Austin Abrams",
+                    "photo": ""
+                },
+                {
+                    "name": "Paul Walter Hauser",
+                    "photo": ""
+                },
+                {
+                    "name": "Kali Reis",
+                    "photo": ""
+                },
+                {
+                    "name": "Zach Cherry",
+                    "photo": ""
+                },
+                {
+                    "name": "Johnno Wilson",
+                    "photo": ""
+                }
+            ],
+            "poster": "https://image.tmdb.org/t/p/w500/gAgWJhUSQWCgtKR8170nMkYlBda.jpg",
+            "backdrop": "https://image.tmdb.org/t/p/original/vqNSvCFknXObgqn7nOFrJVEeGht.jpg",
+            "backdropSmall": "https://image.tmdb.org/t/p/w780/vqNSvCFknXObgqn7nOFrJVEeGht.jpg",
+            "description": "Medical courier Bryan unwittingly finds himself fighting for survival as one fateful, horrifying night collapses around him in chaos."
+        }
     ]
 }
